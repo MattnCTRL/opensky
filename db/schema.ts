@@ -1,0 +1,232 @@
+import {
+  pgTable,
+  pgEnum,
+  text,
+  timestamp,
+  integer,
+  boolean,
+  primaryKey,
+  index,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
+
+/* ------------------------------------------------------------------ */
+/* Enums                                                               */
+/* ------------------------------------------------------------------ */
+
+export const userRole = pgEnum("user_role", ["owner", "friend"]);
+export const postType = pgEnum("post_type", ["photo", "video", "carousel"]);
+export const postStatus = pgEnum("post_status", [
+  "draft",
+  "scheduled",
+  "published",
+  "archived",
+]);
+export const mediaKind = pgEnum("media_kind", ["image", "video"]);
+export const reactionTarget = pgEnum("reaction_target", ["post", "comment"]);
+export const reactionType = pgEnum("reaction_type", [
+  "like",
+  "love",
+  "laugh",
+  "wow",
+  "sad",
+]);
+
+const cuid = () => text().$defaultFn(() => crypto.randomUUID());
+
+/* ------------------------------------------------------------------ */
+/* Auth.js tables (Drizzle adapter contract)                           */
+/* ------------------------------------------------------------------ */
+
+export const users = pgTable("users", {
+  id: cuid().primaryKey(),
+  name: text(),
+  email: text().notNull().unique(),
+  emailVerified: timestamp({ mode: "date" }),
+  image: text(),
+  // app-specific:
+  role: userRole().notNull().default("friend"),
+  banned: boolean().notNull().default(false),
+  createdAt: timestamp({ mode: "date" }).notNull().defaultNow(),
+});
+
+export const accounts = pgTable(
+  "accounts",
+  {
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: text().notNull(),
+    provider: text().notNull(),
+    providerAccountId: text().notNull(),
+    refresh_token: text(),
+    access_token: text(),
+    expires_at: integer(),
+    token_type: text(),
+    scope: text(),
+    id_token: text(),
+    session_state: text(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.provider, t.providerAccountId] }),
+    index("accounts_user_idx").on(t.userId),
+  ],
+);
+
+export const sessions = pgTable("sessions", {
+  sessionToken: text().primaryKey(),
+  userId: text()
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  expires: timestamp({ mode: "date" }).notNull(),
+});
+
+export const verificationTokens = pgTable(
+  "verification_tokens",
+  {
+    identifier: text().notNull(),
+    token: text().notNull(),
+    expires: timestamp({ mode: "date" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.identifier, t.token] })],
+);
+
+/* ------------------------------------------------------------------ */
+/* App tables                                                          */
+/* ------------------------------------------------------------------ */
+
+export const posts = pgTable(
+  "posts",
+  {
+    id: cuid().primaryKey(),
+    type: postType().notNull().default("photo"),
+    caption: text(),
+    location: text(),
+    status: postStatus().notNull().default("draft"),
+    pinned: boolean().notNull().default(false),
+    /** When a scheduled post should go live. */
+    publishAt: timestamp({ mode: "date" }),
+    /** Set when status flips to "published". Drives the feed ordering. */
+    publishedAt: timestamp({ mode: "date" }),
+    createdAt: timestamp({ mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp({ mode: "date" })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    index("posts_feed_idx").on(t.status, t.publishedAt),
+    index("posts_pinned_idx").on(t.pinned),
+  ],
+);
+
+export const media = pgTable(
+  "media",
+  {
+    id: cuid().primaryKey(),
+    postId: text()
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    kind: mediaKind().notNull(),
+    url: text().notNull(),
+    /** Poster/thumbnail frame for videos. */
+    posterUrl: text(),
+    width: integer(),
+    height: integer(),
+    /** Tiny base64 blur placeholder for instant-load images. */
+    blurData: text(),
+    durationSec: integer(),
+    /** Accessibility alt text. */
+    alt: text(),
+    /** Order within a carousel. */
+    position: integer().notNull().default(0),
+  },
+  (t) => [index("media_post_idx").on(t.postId, t.position)],
+);
+
+export const comments = pgTable(
+  "comments",
+  {
+    id: cuid().primaryKey(),
+    postId: text()
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Null = top-level comment; set = reply to another comment. */
+    parentId: text(),
+    body: text().notNull(),
+    /** Soft delete so threads stay intact. */
+    deletedAt: timestamp({ mode: "date" }),
+    createdAt: timestamp({ mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp({ mode: "date" })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    index("comments_post_idx").on(t.postId, t.createdAt),
+    index("comments_parent_idx").on(t.parentId),
+  ],
+);
+
+export const reactions = pgTable(
+  "reactions",
+  {
+    id: cuid().primaryKey(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    target: reactionTarget().notNull(),
+    targetId: text().notNull(),
+    type: reactionType().notNull().default("like"),
+    createdAt: timestamp({ mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    // one reaction per user per target (type can be updated)
+    uniqueIndex("reactions_unique_idx").on(t.userId, t.target, t.targetId),
+    index("reactions_target_idx").on(t.target, t.targetId),
+  ],
+);
+
+/* ------------------------------------------------------------------ */
+/* Relations                                                           */
+/* ------------------------------------------------------------------ */
+
+export const postsRelations = relations(posts, ({ many }) => ({
+  media: many(media),
+  comments: many(comments),
+}));
+
+export const mediaRelations = relations(media, ({ one }) => ({
+  post: one(posts, { fields: [media.postId], references: [posts.id] }),
+}));
+
+export const commentsRelations = relations(comments, ({ one, many }) => ({
+  post: one(posts, { fields: [comments.postId], references: [posts.id] }),
+  author: one(users, { fields: [comments.userId], references: [users.id] }),
+  parent: one(comments, {
+    fields: [comments.parentId],
+    references: [comments.id],
+    relationName: "thread",
+  }),
+  replies: many(comments, { relationName: "thread" }),
+}));
+
+export const usersRelations = relations(users, ({ many }) => ({
+  comments: many(comments),
+  reactions: many(reactions),
+}));
+
+/* ------------------------------------------------------------------ */
+/* Inferred types                                                      */
+/* ------------------------------------------------------------------ */
+
+export type User = typeof users.$inferSelect;
+export type Post = typeof posts.$inferSelect;
+export type NewPost = typeof posts.$inferInsert;
+export type Media = typeof media.$inferSelect;
+export type Comment = typeof comments.$inferSelect;
+export type Reaction = typeof reactions.$inferSelect;
