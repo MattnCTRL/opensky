@@ -65,6 +65,19 @@ export async function getProfileGrid() {
   });
 }
 
+/** A handful of recent posts with their cover — for the landing hero. */
+export async function getLandingMedia(limit = 8) {
+  return db.query.posts.findMany({
+    where: eq(posts.status, "published"),
+    orderBy: (p, { desc }) => [desc(p.publishedAt)],
+    columns: { id: true, type: true },
+    with: {
+      media: { orderBy: (m, { asc }) => [asc(m.position)], limit: 1 },
+    },
+    limit,
+  });
+}
+
 export async function getPublishedCount() {
   const rows = await db
     .select({ id: posts.id })

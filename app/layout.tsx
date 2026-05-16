@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { PWARegister } from "@/components/pwa-register";
 import { siteConfig } from "@/lib/site-config";
 
 const geistSans = Geist({
@@ -67,6 +68,7 @@ export default function RootLayout({
         >
           {children}
           <Toaster position="top-center" />
+          <PWARegister />
         </ThemeProvider>
       </body>
     </html>

@@ -77,8 +77,28 @@ account to confirm everything is wired.
    Environment Variables**.
 3. Add Blob storage (**Storage → Create → Blob**) — `BLOB_READ_WRITE_TOKEN`
    is injected automatically.
-4. Add the production redirect URI to your Google OAuth client (step 3.4).
-5. `vercel --prod`.
+4. Set a `CRON_SECRET` env var (any random string) so the scheduled-post
+   cron endpoint is protected.
+5. Add the production redirect URI to your Google OAuth client (step 3.4).
+6. `vercel --prod`.
+
+> The repo is already on GitHub at **MattnCTRL/social** — the easiest path
+> is "Import Project" from that repo on vercel.com, which wires up CI/CD
+> (every push to `main` deploys; PRs get preview URLs).
+
+### Scheduled posts
+
+`vercel.json` defines a cron that runs `/api/cron/publish` every 30 min to
+publish posts whose scheduled time has passed. **Note:** the Vercel Hobby
+plan limits cron frequency (≈ once/day) — on Hobby, scheduled posts go live
+on the next daily run, or you can flip a draft to published instantly from
+**Studio → Manage**. Pro plans honor the 30-min schedule.
+
+## Installing as an app (PWA)
+
+On your phone, open the site in the browser → **Share → Add to Home
+Screen**. It launches full-screen with a native feel. Posting from the
+home-screen app uses your camera directly.
 
 ## Personalizing
 
