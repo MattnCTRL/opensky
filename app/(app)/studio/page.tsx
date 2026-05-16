@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
 import { requireOwner } from "@/lib/auth";
 import { getOwnerPosts } from "@/lib/queries";
+import { getRecentComments, getBannedUsers } from "@/lib/social-queries";
 import { PostComposer } from "@/components/studio/post-composer";
 import {
   PostManager,
   type ManagerPost,
 } from "@/components/studio/post-manager";
+import {
+  ModerationPanel,
+  type ModComment,
+  type BannedUser,
+} from "@/components/studio/moderation-panel";
 import {
   Tabs,
   TabsContent,
@@ -18,7 +24,11 @@ export const dynamic = "force-dynamic";
 
 export default async function StudioPage() {
   await requireOwner();
-  const posts = await getOwnerPosts();
+  const [posts, recent, banned] = await Promise.all([
+    getOwnerPosts(),
+    getRecentComments(),
+    getBannedUsers(),
+  ]);
 
   const managed: ManagerPost[] = posts.map((p) => ({
     id: p.id,
@@ -34,6 +44,28 @@ export default async function StudioPage() {
       : null,
   }));
 
+  const modComments: ModComment[] = recent.map((c) => ({
+    id: c.id,
+    body: c.body,
+    createdAt: c.createdAt,
+    deleted: !!c.deletedAt,
+    postId: c.postId,
+    author: {
+      id: c.author.id,
+      name: c.author.name,
+      image: c.author.image,
+      banned: c.author.banned,
+      role: c.author.role,
+    },
+  }));
+
+  const bannedUsers: BannedUser[] = banned.map((u) => ({
+    id: u.id,
+    name: u.name,
+    image: u.image,
+    email: u.email,
+  }));
+
   return (
     <div className="py-2">
       <Tabs defaultValue="create">
@@ -45,6 +77,9 @@ export default async function StudioPage() {
             <TabsTrigger value="manage" className="flex-1">
               Manage ({managed.length})
             </TabsTrigger>
+            <TabsTrigger value="moderate" className="flex-1">
+              Moderate
+            </TabsTrigger>
           </TabsList>
         </div>
         <TabsContent value="create">
@@ -52,6 +87,12 @@ export default async function StudioPage() {
         </TabsContent>
         <TabsContent value="manage">
           <PostManager posts={managed} />
+        </TabsContent>
+        <TabsContent value="moderate">
+          <ModerationPanel
+            comments={modComments}
+            bannedUsers={bannedUsers}
+          />
         </TabsContent>
       </Tabs>
     </div>

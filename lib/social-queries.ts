@@ -1,13 +1,19 @@
 import { db } from "@/db";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { comments, reactions } from "@/db/schema";
+import { comments, reactions, users } from "@/db/schema";
 
 export type CommentNode = {
   id: string;
   body: string | null;
   createdAt: Date;
   deleted: boolean;
-  author: { id: string; name: string | null; image: string | null };
+  author: {
+    id: string;
+    name: string | null;
+    image: string | null;
+    banned: boolean;
+    role: "owner" | "friend";
+  };
   likeCount: number;
   viewerLiked: boolean;
   replies: CommentNode[];
@@ -66,7 +72,15 @@ export async function getThread(
     where: eq(comments.postId, postId),
     orderBy: (c, { asc }) => [asc(c.createdAt)],
     with: {
-      author: { columns: { id: true, name: true, image: true } },
+      author: {
+        columns: {
+          id: true,
+          name: true,
+          image: true,
+          banned: true,
+          role: true,
+        },
+      },
     },
   });
 
@@ -150,5 +164,13 @@ export async function getRecentComments(limit = 50) {
       },
       post: { columns: { id: true } },
     },
+  });
+}
+
+export async function getBannedUsers() {
+  return db.query.users.findMany({
+    where: eq(users.banned, true),
+    columns: { id: true, name: true, image: true, email: true },
+    orderBy: (u, { asc }) => [asc(u.name)],
   });
 }

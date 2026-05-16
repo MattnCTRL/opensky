@@ -3,15 +3,21 @@ import { formatDistanceToNow } from "date-fns";
 import { MapPin, MessageCircle, Pin } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { MediaCarousel } from "@/components/media/media-carousel";
+import { LikeButton } from "@/components/social/like-button";
 import { toMediaItems } from "@/lib/media-types";
 import { siteConfig } from "@/lib/site-config";
 import type { FeedPost } from "@/lib/queries";
+import type { PostEngagement } from "@/lib/social-queries";
 
 export function PostCard({
   post,
+  engagement,
+  canInteract,
   priority = false,
 }: {
   post: FeedPost;
+  engagement: PostEngagement;
+  canInteract: boolean;
   priority?: boolean;
 }) {
   const when = post.publishedAt ?? post.createdAt;
@@ -50,6 +56,25 @@ export function PostCard({
       </Link>
 
       <div className="space-y-2 px-4 py-3">
+        <div className="flex items-center gap-5">
+          <LikeButton
+            target="post"
+            targetId={post.id}
+            revalidate="/feed"
+            initialLiked={engagement.viewerLiked}
+            initialCount={engagement.likes}
+            canInteract={canInteract}
+          />
+          <Link
+            href={`/p/${post.id}#comments`}
+            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm"
+          >
+            <MessageCircle className="size-5" />
+            {engagement.comments > 0 && (
+              <span className="tabular-nums">{engagement.comments}</span>
+            )}
+          </Link>
+        </div>
         {post.caption && (
           <p className="text-sm whitespace-pre-wrap">
             <span className="font-semibold">{siteConfig.handle}</span>{" "}
@@ -58,10 +83,9 @@ export function PostCard({
         )}
         <Link
           href={`/p/${post.id}`}
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm"
+          className="text-muted-foreground hover:text-foreground block text-sm"
         >
-          <MessageCircle className="size-4" />
-          View &amp; comment
+          View post
         </Link>
       </div>
     </article>

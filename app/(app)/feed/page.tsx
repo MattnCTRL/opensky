@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Camera } from "lucide-react";
 import { getFeed, hasNextFeedPage } from "@/lib/queries";
+import { getPostEngagement } from "@/lib/social-queries";
 import { getCurrentUser } from "@/lib/auth";
 import { PostCard } from "@/components/feed/post-card";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,12 @@ export default async function FeedPage({
     hasNextFeedPage(page),
     getCurrentUser(),
   ]);
+
+  const engagement = await getPostEngagement(
+    posts.map((p) => p.id),
+    user?.id,
+  );
+  const canInteract = !!user && !user.banned;
 
   if (posts.length === 0) {
     return (
@@ -46,7 +53,19 @@ export default async function FeedPage({
   return (
     <div className="space-y-3 py-3 sm:space-y-5 sm:py-5">
       {posts.map((post, i) => (
-        <PostCard key={post.id} post={post} priority={page === 0 && i === 0} />
+        <PostCard
+          key={post.id}
+          post={post}
+          engagement={
+            engagement.get(post.id) ?? {
+              comments: 0,
+              likes: 0,
+              viewerLiked: false,
+            }
+          }
+          canInteract={canInteract}
+          priority={page === 0 && i === 0}
+        />
       ))}
 
       <div className="flex items-center justify-between px-4 pt-2">
