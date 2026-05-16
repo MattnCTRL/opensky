@@ -6,15 +6,18 @@ set for every phase after.
 
 ---
 
-## 1. Create the database (Neon Postgres — free)
+## 1. Create the database (Supabase Postgres — free)
 
-1. Go to **vercel.com → your project → Storage → Create Database → Neon**
-   (or [neon.tech](https://neon.tech) directly and create a free project).
-2. Copy the **pooled** connection string (the host contains `-pooler`).
-3. Put it in `.env.local` as `DATABASE_URL=...`
+1. Go to **[supabase.com](https://supabase.com)** → create a new project
+   (pick a strong DB password — you'll need it in the connection string).
+2. In the project: **Project Settings → Database → Connection string**.
+   Choose the **Session pooler** tab and copy that string. (Session pooler
+   is IPv4 and works for both the running app and schema migrations.)
+3. Replace `[YOUR-PASSWORD]` in it with your DB password and put it in
+   `.env.local` as `DATABASE_URL=...`
 
-> No Vercel project yet? You can create the Neon project standalone now and
-> connect it to Vercel later — only the connection string matters.
+> Only the connection string matters — you don't need Supabase Auth or
+> Storage; this app uses Google sign-in (Auth.js) and Vercel Blob.
 
 ## 2. Generate the auth secret
 
@@ -55,7 +58,7 @@ hack: ownership is derived from this value on every request.
 ## 5. Push the database schema
 
 ```bash
-npm run db:push      # creates all tables in Neon
+npm run db:push      # creates all tables in Supabase
 # npm run db:studio  # optional: visual DB browser
 ```
 
