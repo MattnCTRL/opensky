@@ -27,6 +27,11 @@ export async function POST(request: Request): Promise<NextResponse> {
             "video/mp4",
             "video/quicktime",
             "video/webm",
+            "audio/mpeg",
+            "audio/mp3",
+            "audio/wav",
+            "audio/ogg",
+            "audio/aac",
           ],
           maximumSizeInBytes: 200 * 1024 * 1024, // 200MB (video headroom)
           addRandomSuffix: true,

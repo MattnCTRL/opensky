@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { requireOwner } from "@/lib/auth";
 import { getOwnerPosts } from "@/lib/queries";
 import { getRecentComments, getBannedUsers } from "@/lib/social-queries";
+import { getProfileConfig } from "@/lib/profile-queries";
+import { HomeCustomizer } from "@/components/studio/home-customizer";
 import { PostComposer } from "@/components/studio/post-composer";
 import {
   PostManager,
@@ -22,13 +24,24 @@ import {
 export const metadata: Metadata = { title: "Studio" };
 export const dynamic = "force-dynamic";
 
-export default async function StudioPage() {
+export default async function StudioPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
   await requireOwner();
-  const [posts, recent, banned] = await Promise.all([
+  const { tab } = await searchParams;
+  const [posts, recent, banned, profileConfig] = await Promise.all([
     getOwnerPosts(),
     getRecentComments(),
     getBannedUsers(),
+    getProfileConfig(),
   ]);
+  const defaultTab = ["create", "manage", "moderate", "home"].includes(
+    tab ?? "",
+  )
+    ? tab!
+    : "create";
 
   const managed: ManagerPost[] = posts.map((p) => ({
     id: p.id,
@@ -68,7 +81,7 @@ export default async function StudioPage() {
 
   return (
     <div className="py-2">
-      <Tabs defaultValue="create">
+      <Tabs defaultValue={defaultTab}>
         <div className="px-4 pt-2">
           <TabsList className="w-full">
             <TabsTrigger value="create" className="flex-1">
@@ -79,6 +92,9 @@ export default async function StudioPage() {
             </TabsTrigger>
             <TabsTrigger value="moderate" className="flex-1">
               Moderate
+            </TabsTrigger>
+            <TabsTrigger value="home" className="flex-1">
+              Home
             </TabsTrigger>
           </TabsList>
         </div>
@@ -93,6 +109,9 @@ export default async function StudioPage() {
             comments={modComments}
             bannedUsers={bannedUsers}
           />
+        </TabsContent>
+        <TabsContent value="home">
+          <HomeCustomizer initial={profileConfig} />
         </TabsContent>
       </Tabs>
     </div>

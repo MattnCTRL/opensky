@@ -1,137 +1,160 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Mail, ExternalLink, ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { getLandingMedia, getPublishedCount } from "@/lib/queries";
+import type { Metadata } from "next";
+import { getProfileConfig, getWallPosts, getGuestbook } from "@/lib/profile-queries";
+import { getCurrentUser } from "@/lib/auth";
 import { siteConfig } from "@/lib/site-config";
+import { AccountMenu } from "@/components/account-menu";
+import { SparkleCursor } from "@/components/home/sparkle-cursor";
+import { MusicPlayer } from "@/components/home/music-player";
+import { BlockView, FeedLink, type BlockContext } from "@/components/home/blocks";
+import type { Background } from "@/lib/profile-config";
 
 export const dynamic = "force-dynamic";
 
+export const metadata: Metadata = {
+  title: siteConfig.name,
+  description: siteConfig.tagline,
+};
+
+function bgClass(b: Background): string {
+  switch (b.type) {
+    case "solid":
+      return "home-bg-solid";
+    case "gradient":
+      return "home-bg-gradient";
+    case "image":
+      return "home-bg-image";
+    case "pattern":
+      return `home-bg-pattern-${b.pattern}`;
+    case "animated":
+      return b.animated === "gradient"
+        ? "home-bg-gradient-anim"
+        : `home-bg-${b.animated}`;
+    default:
+      return "home-bg-solid";
+  }
+}
+
+const FONT_CLASS: Record<string, string> = {
+  retro: "home-font-retro",
+  mono: "home-font-mono",
+  serif: "home-font-serif",
+  system: "",
+};
+
 export default async function Home() {
-  const [media, count] = await Promise.all([
-    getLandingMedia(8),
-    getPublishedCount(),
+  const [config, wallPosts, guest, user] = await Promise.all([
+    getProfileConfig(),
+    getWallPosts(60),
+    getGuestbook(100),
+    getCurrentUser(),
   ]);
-  const initials = siteConfig.name.slice(0, 2).toUpperCase();
+
+  const { theme } = config;
+  const viewer = user ? { id: user.id, role: user.role } : null;
+
+  const ctx: BlockContext = {
+    wallPosts,
+    guestEntries: guest.map((g) => ({
+      id: g.id,
+      body: g.body,
+      createdAt: g.createdAt,
+      author: g.author,
+    })),
+    viewer,
+  };
+
+  const rootStyle = {
+    "--hb1": theme.background.color1,
+    "--hb2": theme.background.color2,
+    "--haccent": theme.accent,
+  } as React.CSSProperties;
+
+  const bgStyle =
+    theme.background.type === "image" && theme.background.imageUrl
+      ? { backgroundImage: `url(${theme.background.imageUrl})` }
+      : undefined;
 
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="mx-auto flex w-full max-w-2xl items-center justify-between px-6 py-5">
-        <span className="text-sm font-semibold tracking-tight">
-          @{siteConfig.handle}
-        </span>
-        <ThemeToggle />
+    <div
+      className={`home-root ${FONT_CLASS[theme.font] ?? ""} ${
+        theme.crtOverlay ? "home-crt" : ""
+      }`}
+      style={rootStyle}
+    >
+      <div className={`home-bg ${bgClass(theme.background)}`} style={bgStyle} />
+
+      {theme.cursorSparkle && <SparkleCursor color={theme.accent} />}
+
+      <header className="mx-auto flex w-full max-w-3xl items-center justify-between px-4 py-4">
+        <FeedLink />
+        <div className="flex items-center gap-2">
+          {user?.role === "owner" && (
+            <Link
+              href="/studio?tab=home"
+              className="rounded-full border border-white/30 px-3 py-1.5 text-sm text-white hover:bg-white/10"
+            >
+              Customize
+            </Link>
+          )}
+          <AccountMenu
+            user={
+              user
+                ? { name: user.name, image: user.image, role: user.role }
+                : null
+            }
+          />
+        </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-6 pb-16">
-        <section className="flex flex-col items-center text-center">
-          <Avatar className="size-24">
-            <AvatarFallback className="text-2xl">{initials}</AvatarFallback>
-          </Avatar>
-          <h1 className="mt-6 text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-            {siteConfig.name}
-          </h1>
-          <p className="text-muted-foreground mt-4 max-w-md text-lg text-pretty">
-            {siteConfig.tagline}
-          </p>
-
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Button
-              render={<Link href="/feed" />}
-              size="lg"
-              className="h-12 px-8"
-            >
-              View posts <ArrowRight className="size-4" />
-            </Button>
-            <Button
-              render={<Link href="/signin" />}
-              size="lg"
-              variant="outline"
-              className="h-12 px-8"
-            >
-              Sign in to comment
-            </Button>
+      <main className="mx-auto w-full max-w-3xl space-y-5 px-4 pb-28">
+        <section className="home-panel flex flex-col items-center gap-3 p-6 text-center text-white sm:flex-row sm:text-left">
+          <div className="relative size-28 shrink-0 overflow-hidden rounded-xl border-2 border-white/30 bg-black/40">
+            {config.avatarUrl ? (
+              <Image
+                src={config.avatarUrl}
+                alt={config.displayName}
+                fill
+                sizes="112px"
+                className="object-cover"
+              />
+            ) : (
+              <div className="grid size-full place-items-center text-3xl">
+                {config.displayName.slice(0, 1).toUpperCase()}
+              </div>
+            )}
           </div>
-
-          {count > 0 && (
-            <p className="text-muted-foreground mt-4 text-xs">
-              {count} {count === 1 ? "post" : "posts"} and counting
-            </p>
-          )}
+          <div className="min-w-0">
+            <h1 className="text-3xl font-bold break-words">
+              {config.displayName}
+            </h1>
+            <p className="mt-1 text-sm text-white/80">{config.headline}</p>
+            {config.mood && (
+              <p className="mt-2 text-xs text-white/60">
+                mood: {config.mood}
+              </p>
+            )}
+          </div>
         </section>
 
-        {media.length > 0 && (
-          <section className="mt-14">
-            <div className="grid grid-cols-4 gap-1 sm:gap-2">
-              {media.map((post) => {
-                const cover = post.media[0];
-                if (!cover) return null;
-                const src =
-                  cover.kind === "video"
-                    ? (cover.posterUrl ?? cover.url)
-                    : cover.url;
-                return (
-                  <Link
-                    key={post.id}
-                    href={`/p/${post.id}`}
-                    className="bg-muted relative aspect-square overflow-hidden rounded-lg"
-                  >
-                    <Image
-                      src={src}
-                      alt=""
-                      fill
-                      sizes="(max-width: 640px) 25vw, 160px"
-                      placeholder={cover.blurData ? "blur" : "empty"}
-                      blurDataURL={cover.blurData ?? undefined}
-                      className="object-cover transition-transform duration-300 hover:scale-105"
-                    />
-                  </Link>
-                );
-              })}
-            </div>
-            <Link
-              href="/feed"
-              className="text-muted-foreground hover:text-foreground mt-4 inline-flex items-center gap-1 text-sm"
-            >
-              See everything <ArrowRight className="size-3.5" />
-            </Link>
-          </section>
-        )}
+        {config.blocks.map((block) => (
+          <BlockView key={block.id} block={block} ctx={ctx} />
+        ))}
 
-        <section className="mt-16 border-t pt-8">
-          <p className="text-muted-foreground max-w-lg text-sm leading-relaxed text-pretty">
-            {siteConfig.description}
-          </p>
-          {(siteConfig.links.instagram || siteConfig.links.email) && (
-            <div className="mt-5 flex items-center gap-5 text-sm">
-              {siteConfig.links.instagram && (
-                <a
-                  href={siteConfig.links.instagram}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5"
-                >
-                  <ExternalLink className="size-4" /> Instagram
-                </a>
-              )}
-              {siteConfig.links.email && (
-                <a
-                  href={`mailto:${siteConfig.links.email}`}
-                  className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5"
-                >
-                  <Mail className="size-4" /> Email
-                </a>
-              )}
-            </div>
-          )}
-        </section>
+        <footer className="pt-4 text-center text-xs text-white/50">
+          © {new Date().getFullYear()} {config.displayName} ·{" "}
+          <Link href="/feed" className="underline">
+            the feed
+          </Link>
+        </footer>
       </main>
 
-      <footer className="text-muted-foreground/60 mx-auto w-full max-w-2xl px-6 py-8 text-xs">
-        © {new Date().getFullYear()} {siteConfig.name}
-      </footer>
+      <MusicPlayer
+        url={config.music.url}
+        title={config.music.title}
+        autoplay={config.music.autoplay}
+      />
     </div>
   );
 }

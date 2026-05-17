@@ -5,11 +5,13 @@ import {
   timestamp,
   integer,
   boolean,
+  jsonb,
   primaryKey,
   index,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
+import type { ProfileConfig } from "@/lib/profile-config";
 
 /* ------------------------------------------------------------------ */
 /* Enums                                                               */
@@ -192,6 +194,35 @@ export const reactions = pgTable(
 );
 
 /* ------------------------------------------------------------------ */
+/* Customizable Home (MySpace-style profile)                           */
+/* ------------------------------------------------------------------ */
+
+/** Single-row table holding the owner's Home page configuration. */
+export const profile = pgTable("profile", {
+  id: text().primaryKey().default("singleton"),
+  config: jsonb().$type<ProfileConfig>().notNull(),
+  updatedAt: timestamp({ mode: "date" })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
+/** Old-school guestbook entries left on the Home page. */
+export const guestbook = pgTable(
+  "guestbook",
+  {
+    id: cuid().primaryKey(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text().notNull(),
+    deletedAt: timestamp({ mode: "date" }),
+    createdAt: timestamp({ mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [index("guestbook_created_idx").on(t.createdAt)],
+);
+
+/* ------------------------------------------------------------------ */
 /* Relations                                                           */
 /* ------------------------------------------------------------------ */
 
@@ -218,6 +249,11 @@ export const commentsRelations = relations(comments, ({ one, many }) => ({
 export const usersRelations = relations(users, ({ many }) => ({
   comments: many(comments),
   reactions: many(reactions),
+  guestbook: many(guestbook),
+}));
+
+export const guestbookRelations = relations(guestbook, ({ one }) => ({
+  author: one(users, { fields: [guestbook.userId], references: [users.id] }),
 }));
 
 /* ------------------------------------------------------------------ */
@@ -230,3 +266,5 @@ export type NewPost = typeof posts.$inferInsert;
 export type Media = typeof media.$inferSelect;
 export type Comment = typeof comments.$inferSelect;
 export type Reaction = typeof reactions.$inferSelect;
+export type Profile = typeof profile.$inferSelect;
+export type GuestbookEntry = typeof guestbook.$inferSelect;
