@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, PlusSquare, LayoutGrid } from "lucide-react";
+import { Home, PlusSquare, LayoutGrid, Newspaper } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AccountMenu } from "@/components/account-menu";
@@ -25,7 +25,8 @@ export function AppShell({
   const isOwner = user?.role === "owner";
 
   const navItems = [
-    { href: "/feed", label: "Home", icon: Home },
+    { href: "/", label: "Home", icon: Home },
+    { href: "/feed", label: "Feed", icon: Newspaper },
     { href: "/profile", label: "Profile", icon: LayoutGrid },
     ...(isOwner
       ? [{ href: "/studio", label: "New", icon: PlusSquare }]
@@ -37,7 +38,7 @@ export function AppShell({
       <header className="bg-background/80 sticky top-0 z-30 border-b backdrop-blur-md">
         <div className="mx-auto flex h-14 w-full max-w-xl items-center justify-between px-4">
           <Link
-            href="/feed"
+            href="/"
             className="text-lg font-semibold tracking-tight"
           >
             {siteConfig.name}
