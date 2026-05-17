@@ -3,18 +3,20 @@
  * This is the single source of truth for your public identity.
  */
 export const siteConfig = {
-  /** Your display name, shown on the landing page + profile. */
-  name: process.env.NEXT_PUBLIC_SITE_NAME ?? "Matthew",
-  /** Your handle, e.g. shown as @matthew. */
-  handle: process.env.NEXT_PUBLIC_SITE_HANDLE ?? "matthew",
+  /** Canonical site URL — used for absolute OG/social-share image URLs. */
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://openskyjourney.com",
+  /** Brand name, shown in chrome, titles, and social previews. */
+  name: process.env.NEXT_PUBLIC_SITE_NAME ?? "Open Sky Journey",
+  /** Handle, e.g. shown as @openskyjourney. */
+  handle: process.env.NEXT_PUBLIC_SITE_HANDLE ?? "openskyjourney",
   /** One-line tagline for the hero / social previews. */
   tagline:
     process.env.NEXT_PUBLIC_SITE_TAGLINE ??
-    "Photos, moments, and the occasional thought.",
+    "Come along for the journey — moments, stories, and the open road ahead.",
   /** Longer bio for the About section. */
   description:
     process.env.NEXT_PUBLIC_SITE_DESCRIPTION ??
-    "My personal corner of the internet. Follow along and say hi in the comments.",
+    "An open invitation to follow along, share the ride, and say hi in the comments. Pull up a seat — the sky's wide open.",
   /** Optional external links shown on landing/about. */
   links: {
     instagram: process.env.NEXT_PUBLIC_LINK_INSTAGRAM ?? "",
