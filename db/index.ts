@@ -26,9 +26,17 @@ function connectionString(): string {
   }
 }
 
-// `prepare: false` keeps this safe on Supabase's Supavisor connection
-// pooler (transaction mode) and is harmless in session mode.
-const client = postgres(connectionString(), { prepare: false });
+// Serverless-tuned for Supabase's Supavisor TRANSACTION pooler (port 6543):
+// - prepare:false   → transaction mode doesn't support prepared statements
+// - max:1           → each serverless instance holds at most one connection,
+//                      so we never exhaust the pooler's client limit
+// - short timeouts   → don't pin idle connections across invocations
+const client = postgres(connectionString(), {
+  prepare: false,
+  max: 1,
+  idle_timeout: 20,
+  connect_timeout: 15,
+});
 
 export const db = drizzle(client, { schema, casing: "snake_case" });
 
