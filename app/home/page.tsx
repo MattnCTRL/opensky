@@ -8,6 +8,7 @@ import { AccountMenu } from "@/components/account-menu";
 import { SparkleCursor } from "@/components/home/sparkle-cursor";
 import { MusicPlayer } from "@/components/home/music-player";
 import { BlockView, FeedLink, type BlockContext } from "@/components/home/blocks";
+import { Logo } from "@/components/brand/logo";
 import type { Background } from "@/lib/profile-config";
 
 export const dynamic = "force-dynamic";
@@ -87,9 +88,19 @@ export default async function Home() {
 
       {theme.cursorSparkle && <SparkleCursor color={theme.accent} />}
 
-      <header className="mx-auto flex w-full max-w-3xl items-center justify-between px-4 py-4">
-        <FeedLink />
+      <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-4 py-4">
+        <Link
+          href="/"
+          aria-label={`Back to ${siteConfig.name}`}
+          title={`Back to ${siteConfig.name}`}
+          className="inline-flex items-center gap-2 rounded-full border border-white/30 px-3 py-1.5 text-sm text-white transition-colors hover:bg-white/10"
+        >
+          <Logo size={16} strokeWidth={6} className="text-white" />
+          <span className="hidden sm:inline">{siteConfig.name}</span>
+          <span className="sm:hidden">Home</span>
+        </Link>
         <div className="flex items-center gap-2">
+          <FeedLink />
           {user?.role === "owner" && (
             <Link
               href="/studio?tab=home"
