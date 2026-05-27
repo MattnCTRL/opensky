@@ -50,6 +50,8 @@ export function PostComposer() {
 
   const cameraRef = React.useRef<HTMLInputElement>(null);
   const libraryRef = React.useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = React.useState(false);
+  const dragDepth = React.useRef(0);
 
   async function addFiles(list: FileList | null) {
     if (!list?.length) return;
@@ -232,8 +234,45 @@ export function PostComposer() {
     }
   }
 
+  function isFileDrag(e: React.DragEvent) {
+    return Array.from(e.dataTransfer?.types ?? []).includes("Files");
+  }
+
+  function handleDragEnter(e: React.DragEvent<HTMLDivElement>) {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+    dragDepth.current += 1;
+    setIsDragging(true);
+  }
+
+  function handleDragOver(e: React.DragEvent<HTMLDivElement>) {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+  }
+
+  function handleDragLeave(e: React.DragEvent<HTMLDivElement>) {
+    if (!isFileDrag(e)) return;
+    dragDepth.current = Math.max(0, dragDepth.current - 1);
+    if (dragDepth.current === 0) setIsDragging(false);
+  }
+
+  function handleDrop(e: React.DragEvent<HTMLDivElement>) {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+    dragDepth.current = 0;
+    setIsDragging(false);
+    addFiles(e.dataTransfer.files);
+  }
+
   return (
-    <div className="space-y-5 px-4 py-4">
+    <div
+      className="space-y-5 px-4 py-4"
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
       <input
         ref={cameraRef}
         type="file"
@@ -258,9 +297,16 @@ export function PostComposer() {
       />
 
       {items.length === 0 ? (
-        <div className="border-border flex flex-col items-center gap-4 rounded-2xl border border-dashed py-12">
+        <div
+          className={cn(
+            "flex flex-col items-center gap-4 rounded-2xl border border-dashed py-12 transition-colors",
+            isDragging
+              ? "border-foreground/50 bg-accent/40"
+              : "border-border",
+          )}
+        >
           <p className="text-muted-foreground text-sm">
-            Add photos or video
+            {isDragging ? "Drop to upload" : "Add photos or video"}
           </p>
           <div className="flex gap-2">
             <Button onClick={() => cameraRef.current?.click()}>
@@ -273,6 +319,9 @@ export function PostComposer() {
               <ImagePlus className="size-4" /> Library
             </Button>
           </div>
+          <p className="text-muted-foreground/70 hidden text-xs sm:block">
+            or drop photos here
+          </p>
         </div>
       ) : (
         <>
