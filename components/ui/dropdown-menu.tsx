@@ -57,11 +57,14 @@ function DropdownMenuLabel({
   className,
   inset,
   ...props
-}: MenuPrimitive.GroupLabel.Props & {
+}: React.ComponentProps<"div"> & {
   inset?: boolean
 }) {
+  // NOTE: not MenuPrimitive.GroupLabel — that one throws Base UI error #31
+  // unless wrapped in <Menu.Group>. A standalone heading inside the popup is
+  // the more common use, so this stays a styled div.
   return (
-    <MenuPrimitive.GroupLabel
+    <div
       data-slot="dropdown-menu-label"
       data-inset={inset}
       className={cn(
