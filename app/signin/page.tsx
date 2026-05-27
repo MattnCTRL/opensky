@@ -4,6 +4,7 @@ import { signIn, auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/lib/site-config";
+import { Logo } from "@/components/brand/logo";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -32,11 +33,14 @@ export default async function SignInPage({
       <div className="w-full max-w-sm text-center">
         <Link
           href="/"
-          className="text-2xl font-semibold tracking-tight"
+          className="text-foreground hover:text-foreground/80 inline-flex flex-col items-center gap-3 transition-colors"
         >
-          {siteConfig.name}
+          <Logo size={36} />
+          <span className="font-serif text-2xl font-medium tracking-tight">
+            {siteConfig.name}
+          </span>
         </Link>
-        <h1 className="mt-8 text-xl font-semibold">Say hi 👋</h1>
+        <h1 className="mt-10 text-xl font-semibold">Say hi</h1>
         <p className="text-muted-foreground mt-2 text-sm text-pretty">
           Sign in with Google to comment and react. You can&apos;t post here —
           this is {siteConfig.name}&apos;s space — but your name and face make
@@ -61,7 +65,7 @@ export default async function SignInPage({
         </p>
         <Link
           href="/feed"
-          className="text-muted-foreground mt-8 inline-block text-sm underline underline-offset-4"
+          className="text-muted-foreground hover:text-foreground mt-8 inline-block text-sm underline underline-offset-4 transition-colors"
         >
           Just browsing →
         </Link>

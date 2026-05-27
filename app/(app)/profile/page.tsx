@@ -5,6 +5,7 @@ import { Images, Play, Mail, ExternalLink } from "lucide-react";
 import { getProfileGrid, getPublishedCount } from "@/lib/queries";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { siteConfig } from "@/lib/site-config";
+import { Logo } from "@/components/brand/logo";
 
 export const metadata: Metadata = { title: "Profile" };
 export const dynamic = "force-dynamic";
@@ -14,16 +15,18 @@ export default async function ProfilePage() {
     getProfileGrid(),
     getPublishedCount(),
   ]);
-  const initials = siteConfig.name.slice(0, 2).toUpperCase();
-
   return (
     <div>
       <section className="flex flex-col items-center gap-4 px-6 py-8 text-center">
-        <Avatar className="size-20">
-          <AvatarFallback className="text-xl">{initials}</AvatarFallback>
+        <Avatar className="bg-muted size-20">
+          <AvatarFallback className="bg-transparent">
+            <Logo size={36} strokeWidth={5} className="text-foreground" />
+          </AvatarFallback>
         </Avatar>
         <div>
-          <h1 className="text-xl font-semibold">{siteConfig.name}</h1>
+          <h1 className="font-serif text-2xl font-medium tracking-tight">
+            {siteConfig.name}
+          </h1>
           <p className="text-muted-foreground text-sm">@{siteConfig.handle}</p>
         </div>
         <p className="text-muted-foreground max-w-sm text-sm text-pretty">

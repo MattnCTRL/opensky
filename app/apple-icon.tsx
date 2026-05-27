@@ -1,11 +1,10 @@
 import { ImageResponse } from "next/og";
-import { siteConfig } from "@/lib/site-config";
+import { BRAND_SKY_GRADIENT, logoDataUri } from "@/lib/logo";
 
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
 
 export default function AppleIcon() {
-  const letter = siteConfig.name.charAt(0).toUpperCase() || "S";
   return new ImageResponse(
     (
       <div
@@ -15,13 +14,15 @@ export default function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#0a0a0a",
-          color: "#ffffff",
-          fontSize: 110,
-          fontWeight: 700,
+          background: BRAND_SKY_GRADIENT,
         }}
       >
-        {letter}
+        <img
+          src={logoDataUri("#fafafa", 5)}
+          width={118}
+          height={118}
+          alt=""
+        />
       </div>
     ),
     size,

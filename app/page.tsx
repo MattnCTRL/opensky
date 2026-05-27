@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { siteConfig } from "@/lib/site-config";
+import { Logo } from "@/components/brand/logo";
 
 export const metadata: Metadata = {
   title: `${siteConfig.name} — ${siteConfig.tagline}`,
@@ -20,7 +21,8 @@ export default function Landing() {
       <div aria-hidden className="landing-grain absolute inset-0 -z-10" />
 
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
-        <span className="text-[11px] tracking-[0.3em] text-white/80 uppercase">
+        <span className="inline-flex items-center gap-2 text-[11px] tracking-[0.3em] text-white/80 uppercase">
+          <Logo size={18} strokeWidth={5} className="text-white" />
           @{siteConfig.handle}
         </span>
         <Link
@@ -32,10 +34,16 @@ export default function Landing() {
       </header>
 
       <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-6 text-center">
-        <p className="mb-6 text-[11px] tracking-[0.4em] text-white/70 uppercase">
+        <Logo
+          size={56}
+          strokeWidth={4.5}
+          className="text-white drop-shadow-[0_2px_18px_rgba(0,0,0,0.25)]"
+          title={siteConfig.name}
+        />
+        <p className="mt-6 text-[11px] tracking-[0.4em] text-white/70 uppercase">
           A personal journal
         </p>
-        <h1 className="landing-title font-serif text-[clamp(2.75rem,9vw,6.5rem)] leading-[0.95] font-medium tracking-tight text-balance">
+        <h1 className="landing-title mt-3 font-serif text-[clamp(2.75rem,9vw,6.5rem)] leading-[0.95] font-medium tracking-tight text-balance">
           {siteConfig.name}
         </h1>
         <p className="mx-auto mt-7 max-w-xl text-base text-pretty text-white/85 sm:text-lg">
@@ -57,8 +65,10 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="mx-auto w-full max-w-6xl px-6 py-6 text-center text-xs text-white/60">
-        © {new Date().getFullYear()} {siteConfig.name} · openskyjourney.com
+      <footer className="mx-auto flex w-full max-w-6xl items-center justify-center gap-2 px-6 py-6 text-center text-xs text-white/60">
+        <span>© {new Date().getFullYear()} {siteConfig.name}</span>
+        <span aria-hidden>·</span>
+        <span>openskyjourney.com</span>
       </footer>
     </main>
   );

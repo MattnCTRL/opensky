@@ -6,7 +6,7 @@ import { Home, PlusSquare, LayoutGrid, Newspaper } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AccountMenu } from "@/components/account-menu";
-import { siteConfig } from "@/lib/site-config";
+import { BrandMark } from "@/components/brand/logo";
 
 type ShellUser = {
   name?: string | null;
@@ -39,9 +39,9 @@ export function AppShell({
         <div className="mx-auto flex h-14 w-full max-w-xl items-center justify-between px-4">
           <Link
             href="/home"
-            className="text-lg font-semibold tracking-tight"
+            className="text-foreground hover:text-foreground/80 transition-colors"
           >
-            {siteConfig.name}
+            <BrandMark size={22} className="text-base sm:text-lg" />
           </Link>
           <div className="flex items-center gap-1">
             <ThemeToggle />

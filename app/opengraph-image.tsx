@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { siteConfig } from "@/lib/site-config";
+import { BRAND_SKY_GRADIENT, logoDataUri } from "@/lib/logo";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -14,32 +15,49 @@ export default function OG() {
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          justifyContent: "center",
-          padding: 100,
-          background: "#0a0a0a",
-          color: "#fafafa",
-          fontFamily: "sans-serif",
+          padding: 96,
+          background: BRAND_SKY_GRADIENT,
+          color: "#ffffff",
+          fontFamily: "serif",
         }}
       >
-        <div style={{ fontSize: 30, color: "#a1a1a1", display: "flex" }}>
-          {`@${siteConfig.handle}`}
-        </div>
         <div
           style={{
-            fontSize: 88,
-            fontWeight: 700,
-            marginTop: 16,
-            letterSpacing: -2,
+            display: "flex",
+            alignItems: "center",
+            gap: 18,
+            fontSize: 28,
+            letterSpacing: 4,
+            textTransform: "uppercase",
+            color: "rgba(255,255,255,0.85)",
+            fontFamily: "sans-serif",
           }}
         >
-          {siteConfig.name}
+          <img src={logoDataUri("#ffffff", 5)} width={44} height={44} alt="" />
+          {`@${siteConfig.handle}`}
         </div>
+
+        <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
+          <div
+            style={{
+              fontSize: 132,
+              fontWeight: 500,
+              letterSpacing: -3,
+              lineHeight: 1,
+              maxWidth: 1000,
+            }}
+          >
+            {siteConfig.name}
+          </div>
+        </div>
+
         <div
           style={{
-            fontSize: 36,
-            color: "#d4d4d4",
-            marginTop: 24,
+            fontSize: 34,
+            color: "rgba(255,255,255,0.9)",
+            fontFamily: "sans-serif",
             maxWidth: 900,
+            lineHeight: 1.3,
           }}
         >
           {siteConfig.tagline}
