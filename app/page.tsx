@@ -1,160 +1,65 @@
 import Link from "next/link";
-import Image from "next/image";
 import type { Metadata } from "next";
-import { getProfileConfig, getWallPosts, getGuestbook } from "@/lib/profile-queries";
-import { getCurrentUser } from "@/lib/auth";
 import { siteConfig } from "@/lib/site-config";
-import { AccountMenu } from "@/components/account-menu";
-import { SparkleCursor } from "@/components/home/sparkle-cursor";
-import { MusicPlayer } from "@/components/home/music-player";
-import { BlockView, FeedLink, type BlockContext } from "@/components/home/blocks";
-import type { Background } from "@/lib/profile-config";
-
-export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: siteConfig.name,
-  description: siteConfig.tagline,
+  title: `${siteConfig.name} — ${siteConfig.tagline}`,
+  description: siteConfig.description,
+  openGraph: {
+    title: siteConfig.name,
+    description: siteConfig.tagline,
+  },
 };
 
-function bgClass(b: Background): string {
-  switch (b.type) {
-    case "solid":
-      return "home-bg-solid";
-    case "gradient":
-      return "home-bg-gradient";
-    case "image":
-      return "home-bg-image";
-    case "pattern":
-      return `home-bg-pattern-${b.pattern}`;
-    case "animated":
-      return b.animated === "gradient"
-        ? "home-bg-gradient-anim"
-        : `home-bg-${b.animated}`;
-    default:
-      return "home-bg-solid";
-  }
-}
-
-const FONT_CLASS: Record<string, string> = {
-  retro: "home-font-retro",
-  mono: "home-font-mono",
-  serif: "home-font-serif",
-  system: "",
-};
-
-export default async function Home() {
-  const [config, wallPosts, guest, user] = await Promise.all([
-    getProfileConfig(),
-    getWallPosts(60),
-    getGuestbook(100),
-    getCurrentUser(),
-  ]);
-
-  const { theme } = config;
-  const viewer = user ? { id: user.id, role: user.role } : null;
-
-  const ctx: BlockContext = {
-    wallPosts,
-    guestEntries: guest.map((g) => ({
-      id: g.id,
-      body: g.body,
-      createdAt: g.createdAt,
-      author: g.author,
-    })),
-    viewer,
-  };
-
-  const rootStyle = {
-    "--hb1": theme.background.color1,
-    "--hb2": theme.background.color2,
-    "--haccent": theme.accent,
-  } as React.CSSProperties;
-
-  const bgStyle =
-    theme.background.type === "image" && theme.background.imageUrl
-      ? { backgroundImage: `url(${theme.background.imageUrl})` }
-      : undefined;
-
+export default function Landing() {
   return (
-    <div
-      className={`home-root ${FONT_CLASS[theme.font] ?? ""} ${
-        theme.crtOverlay ? "home-crt" : ""
-      }`}
-      style={rootStyle}
-    >
-      <div className={`home-bg ${bgClass(theme.background)}`} style={bgStyle} />
+    <main className="landing relative isolate flex min-h-[100dvh] flex-1 flex-col overflow-hidden text-white">
+      <div aria-hidden className="landing-sky absolute inset-0 -z-20" />
+      <div aria-hidden className="landing-sun absolute -z-10" />
+      <div aria-hidden className="landing-clouds absolute inset-0 -z-10" />
+      <div aria-hidden className="landing-grain absolute inset-0 -z-10" />
 
-      {theme.cursorSparkle && <SparkleCursor color={theme.accent} />}
-
-      <header className="mx-auto flex w-full max-w-3xl items-center justify-between px-4 py-4">
-        <FeedLink />
-        <div className="flex items-center gap-2">
-          {user?.role === "owner" && (
-            <Link
-              href="/studio?tab=home"
-              className="rounded-full border border-white/30 px-3 py-1.5 text-sm text-white hover:bg-white/10"
-            >
-              Customize
-            </Link>
-          )}
-          <AccountMenu
-            user={
-              user
-                ? { name: user.name, image: user.image, role: user.role }
-                : null
-            }
-          />
-        </div>
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
+        <span className="text-[11px] tracking-[0.3em] text-white/80 uppercase">
+          @{siteConfig.handle}
+        </span>
+        <Link
+          href="/feed"
+          className="text-sm text-white/85 transition hover:text-white"
+        >
+          The feed →
+        </Link>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl space-y-5 px-4 pb-28">
-        <section className="home-panel flex flex-col items-center gap-3 p-6 text-center text-white sm:flex-row sm:text-left">
-          <div className="relative size-28 shrink-0 overflow-hidden rounded-xl border-2 border-white/30 bg-black/40">
-            {config.avatarUrl ? (
-              <Image
-                src={config.avatarUrl}
-                alt={config.displayName}
-                fill
-                sizes="112px"
-                className="object-cover"
-              />
-            ) : (
-              <div className="grid size-full place-items-center text-3xl">
-                {config.displayName.slice(0, 1).toUpperCase()}
-              </div>
-            )}
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-3xl font-bold break-words">
-              {config.displayName}
-            </h1>
-            <p className="mt-1 text-sm text-white/80">{config.headline}</p>
-            {config.mood && (
-              <p className="mt-2 text-xs text-white/60">
-                mood: {config.mood}
-              </p>
-            )}
-          </div>
-        </section>
-
-        {config.blocks.map((block) => (
-          <BlockView key={block.id} block={block} ctx={ctx} />
-        ))}
-
-        <footer className="pt-4 text-center text-xs text-white/50">
-          © {new Date().getFullYear()} {config.displayName} ·{" "}
-          <Link href="/feed" className="underline">
-            the feed
+      <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-6 text-center">
+        <p className="mb-6 text-[11px] tracking-[0.4em] text-white/70 uppercase">
+          A personal journal
+        </p>
+        <h1 className="landing-title font-serif text-[clamp(2.75rem,9vw,6.5rem)] leading-[0.95] font-medium tracking-tight text-balance">
+          {siteConfig.name}
+        </h1>
+        <p className="mx-auto mt-7 max-w-xl text-base text-pretty text-white/85 sm:text-lg">
+          {siteConfig.tagline}
+        </p>
+        <div className="mt-12 flex flex-col items-center gap-3 sm:flex-row">
+          <Link
+            href="/home"
+            className="rounded-full bg-white px-9 py-3.5 text-sm font-semibold text-slate-900 shadow-lg shadow-black/20 transition hover:bg-white/90"
+          >
+            Step inside
           </Link>
-        </footer>
-      </main>
+          <Link
+            href="/feed"
+            className="rounded-full border border-white/50 px-9 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/10"
+          >
+            Read the feed
+          </Link>
+        </div>
+      </section>
 
-      <MusicPlayer
-        url={config.music.url}
-        title={config.music.title}
-        autoplay={config.music.autoplay}
-      />
-    </div>
+      <footer className="mx-auto w-full max-w-6xl px-6 py-6 text-center text-xs text-white/60">
+        © {new Date().getFullYear()} {siteConfig.name} · openskyjourney.com
+      </footer>
+    </main>
   );
 }

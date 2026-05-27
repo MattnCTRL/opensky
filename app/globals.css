@@ -344,7 +344,125 @@
   .home-bg-starfield,
   .home-bg-pattern-glitter,
   .home-bg-vaporwave::after,
-  .home-marquee > span {
+  .home-marquee > span,
+  .landing-clouds::before,
+  .landing-clouds::after,
+  .landing-sun {
     animation: none;
   }
+}
+
+/* ---------- Landing page (cinematic sky) ---------- */
+.landing {
+  font-family: var(--font-sans);
+}
+
+.landing-title {
+  font-family: ui-serif, "Iowan Old Style", Georgia, "Times New Roman", serif;
+  text-shadow: 0 1px 30px rgba(0, 0, 0, 0.25);
+}
+
+.landing-sky {
+  background:
+    radial-gradient(
+      ellipse 85% 55% at 50% 110%,
+      #ffd9a8 0%,
+      #ffb098 14%,
+      #e69ab8 28%,
+      #a989cf 44%,
+      #5d7fc4 62%,
+      #2b3f73 82%,
+      #14213d 100%
+    );
+}
+
+.landing-sun {
+  left: 50%;
+  bottom: -22%;
+  width: 70vmin;
+  height: 70vmin;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 240, 210, 0.95) 0%,
+    rgba(255, 210, 160, 0.55) 30%,
+    rgba(255, 190, 140, 0.15) 55%,
+    rgba(255, 190, 140, 0) 75%
+  );
+  filter: blur(8px);
+  animation: landing-sun-pulse 9s ease-in-out infinite;
+}
+
+@keyframes landing-sun-pulse {
+  0%, 100% {
+    opacity: 0.9;
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.04);
+  }
+}
+
+.landing-clouds {
+  pointer-events: none;
+  opacity: 0.45;
+  mix-blend-mode: screen;
+}
+
+.landing-clouds::before,
+.landing-clouds::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-size: 60% auto;
+}
+
+.landing-clouds::before {
+  background-image: radial-gradient(
+      ellipse 40% 14% at 20% 40%,
+      rgba(255, 255, 255, 0.55),
+      rgba(255, 255, 255, 0) 70%
+    ),
+    radial-gradient(
+      ellipse 30% 10% at 80% 55%,
+      rgba(255, 255, 255, 0.45),
+      rgba(255, 255, 255, 0) 70%
+    );
+  background-size: 100% 100%;
+  animation: landing-drift-a 60s linear infinite;
+}
+
+.landing-clouds::after {
+  background-image: radial-gradient(
+      ellipse 35% 12% at 60% 25%,
+      rgba(255, 255, 255, 0.5),
+      rgba(255, 255, 255, 0) 70%
+    ),
+    radial-gradient(
+      ellipse 25% 9% at 15% 70%,
+      rgba(255, 255, 255, 0.35),
+      rgba(255, 255, 255, 0) 70%
+    );
+  background-size: 100% 100%;
+  animation: landing-drift-b 90s linear infinite;
+}
+
+@keyframes landing-drift-a {
+  from { transform: translate3d(-4%, 0, 0); }
+  to   { transform: translate3d(4%, 0, 0); }
+}
+
+@keyframes landing-drift-b {
+  from { transform: translate3d(5%, 0, 0); }
+  to   { transform: translate3d(-5%, 0, 0); }
+}
+
+.landing-grain {
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.9'/></svg>");
 }

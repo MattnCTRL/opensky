@@ -132,7 +132,7 @@ export function HomeCustomizer({ initial }: { initial: ProfileConfig }) {
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold">Customize your Home</h2>
         <a
-          href="/"
+          href="/home"
           target="_blank"
           className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline"
         >

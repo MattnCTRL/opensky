@@ -25,7 +25,7 @@ export function AppShell({
   const isOwner = user?.role === "owner";
 
   const navItems = [
-    { href: "/", label: "Home", icon: Home },
+    { href: "/home", label: "Home", icon: Home },
     { href: "/feed", label: "Feed", icon: Newspaper },
     { href: "/profile", label: "Profile", icon: LayoutGrid },
     ...(isOwner
@@ -38,7 +38,7 @@ export function AppShell({
       <header className="bg-background/80 sticky top-0 z-30 border-b backdrop-blur-md">
         <div className="mx-auto flex h-14 w-full max-w-xl items-center justify-between px-4">
           <Link
-            href="/"
+            href="/home"
             className="text-lg font-semibold tracking-tight"
           >
             {siteConfig.name}
