@@ -4,7 +4,7 @@ import { siteConfig } from "@/lib/site-config";
 import { Logo } from "@/components/brand/logo";
 
 export const metadata: Metadata = {
-  title: `${siteConfig.name} — ${siteConfig.tagline}`,
+  title: `${siteConfig.name} · ${siteConfig.tagline}`,
   description: siteConfig.description,
   openGraph: {
     title: siteConfig.name,
@@ -16,8 +16,11 @@ export default function Landing() {
   return (
     <main className="landing relative isolate flex min-h-[100dvh] flex-1 flex-col overflow-hidden text-white">
       <div aria-hidden className="landing-sky absolute inset-0 -z-20" />
+      <div aria-hidden className="landing-stars absolute inset-0 -z-10" />
       <div aria-hidden className="landing-sun absolute -z-10" />
+      <div aria-hidden className="landing-glow absolute inset-0 -z-10" />
       <div aria-hidden className="landing-clouds absolute inset-0 -z-10" />
+      <div aria-hidden className="landing-birds absolute inset-0 -z-10" />
       <div aria-hidden className="landing-grain absolute inset-0 -z-10" />
 
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
@@ -61,6 +64,12 @@ export default function Landing() {
             className="rounded-full border border-white/50 px-9 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/10"
           >
             Read the feed
+          </Link>
+          <Link
+            href="/journey"
+            className="rounded-full border border-white/50 px-9 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/10"
+          >
+            Where&apos;s the van?
           </Link>
         </div>
       </section>

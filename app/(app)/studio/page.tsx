@@ -4,6 +4,7 @@ import { getOwnerPosts } from "@/lib/queries";
 import { getRecentComments, getBannedUsers } from "@/lib/social-queries";
 import { getProfileConfig } from "@/lib/profile-queries";
 import { HomeCustomizer } from "@/components/studio/home-customizer";
+import { JourneyControls } from "@/components/studio/journey-controls";
 import { PostComposer } from "@/components/studio/post-composer";
 import {
   PostManager,
@@ -37,9 +38,13 @@ export default async function StudioPage({
     getBannedUsers(),
     getProfileConfig(),
   ]);
-  const defaultTab = ["create", "manage", "moderate", "home"].includes(
-    tab ?? "",
-  )
+  const defaultTab = [
+    "create",
+    "manage",
+    "moderate",
+    "home",
+    "journey",
+  ].includes(tab ?? "")
     ? tab!
     : "create";
 
@@ -96,6 +101,9 @@ export default async function StudioPage({
             <TabsTrigger value="home" className="flex-1">
               Home
             </TabsTrigger>
+            <TabsTrigger value="journey" className="flex-1">
+              Journey
+            </TabsTrigger>
           </TabsList>
         </div>
         <TabsContent value="create">
@@ -112,6 +120,9 @@ export default async function StudioPage({
         </TabsContent>
         <TabsContent value="home">
           <HomeCustomizer initial={profileConfig} />
+        </TabsContent>
+        <TabsContent value="journey">
+          <JourneyControls initialSharing={profileConfig.tracking.sharing} />
         </TabsContent>
       </Tabs>
     </div>

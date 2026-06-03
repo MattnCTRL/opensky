@@ -13,6 +13,8 @@ const schema = z.object({
   OWNER_EMAIL: z.email(),
   /** Vercel Blob token — required from Phase 2 onward. */
   BLOB_READ_WRITE_TOKEN: z.string().optional(),
+  /** Shared secret the phone GPS app must present to POST /api/track. */
+  TRACK_INGEST_SECRET: z.string().optional(),
 });
 
 export type Env = z.infer<typeof schema>;

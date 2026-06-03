@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, PlusSquare, LayoutGrid, Newspaper } from "lucide-react";
+import { Home, PlusSquare, LayoutGrid, Newspaper, Map } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AccountMenu } from "@/components/account-menu";
@@ -27,6 +27,7 @@ export function AppShell({
   const navItems = [
     { href: "/home", label: "Home", icon: Home },
     { href: "/feed", label: "Feed", icon: Newspaper },
+    { href: "/journey", label: "Map", icon: Map },
     { href: "/profile", label: "Profile", icon: LayoutGrid },
     ...(isOwner
       ? [{ href: "/studio", label: "New", icon: PlusSquare }]

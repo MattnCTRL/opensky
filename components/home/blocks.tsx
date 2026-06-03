@@ -43,7 +43,7 @@ export function BlockView({
       return (
         <Panel title={block.title ?? "About"}>
           <p className="text-sm whitespace-pre-wrap text-white/90">
-            {block.body || "—"}
+            {block.body || "…"}
           </p>
         </Panel>
       );

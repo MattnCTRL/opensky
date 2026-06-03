@@ -1,5 +1,5 @@
 /**
- * Open Sky Journey — brand mark.
+ * OpenSky brand mark.
  *
  * A rising sun (semicircle) sitting on a horizon line, flanked by two short
  * rays. Stroke-based so it scales cleanly from a 16px favicon to an OG image.

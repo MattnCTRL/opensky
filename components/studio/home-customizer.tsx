@@ -89,7 +89,7 @@ export function HomeCustomizer({ initial }: { initial: ProfileConfig }) {
       ...c,
       theme: { ...c.theme, ...VIBE_PRESETS[key].theme },
     }));
-    toast.message(`${VIBE_PRESETS[key].label} applied — Save to keep it`);
+    toast.message(`${VIBE_PRESETS[key].label} applied. Save to keep it`);
   }
 
   function updateBlock(id: string, patch: Record<string, unknown>) {
@@ -557,7 +557,7 @@ function BlockEditor({
             rows={5}
             value={block.html}
             onChange={(e) => update({ html: e.target.value })}
-            placeholder="<marquee>hi</marquee> — scripts/iframes are stripped"
+            placeholder="<marquee>hi</marquee> (scripts/iframes are stripped)"
           />
         </div>
       );

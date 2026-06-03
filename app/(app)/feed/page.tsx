@@ -38,7 +38,7 @@ export default async function FeedPage({
         <h2 className="mt-4 text-lg font-semibold">Nothing here yet</h2>
         <p className="text-muted-foreground mt-1 text-sm text-pretty">
           {user?.role === "owner"
-            ? "Share your first post — it'll show up right here."
+            ? "Share your first post. It'll show up right here."
             : `${siteConfig.name} hasn't posted yet. Check back soon.`}
         </p>
         {user?.role === "owner" && (

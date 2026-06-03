@@ -99,7 +99,7 @@ export function Guestbook({
       <ul className="space-y-3">
         {entries.length === 0 && (
           <li className="text-sm text-white/50">
-            No entries yet — be the first ✦
+            No entries yet. Be the first ✦
           </li>
         )}
         {entries.map((e) => {

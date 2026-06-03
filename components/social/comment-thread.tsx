@@ -213,7 +213,7 @@ export function CommentThread({
   if (nodes.length === 0) {
     return (
       <p className="text-muted-foreground py-6 text-center text-sm">
-        No comments yet — be the first.
+        No comments yet. Be the first.
       </p>
     );
   }

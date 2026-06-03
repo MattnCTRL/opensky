@@ -4,6 +4,7 @@ import {
   text,
   timestamp,
   integer,
+  doublePrecision,
   boolean,
   jsonb,
   primaryKey,
@@ -223,6 +224,32 @@ export const guestbook = pgTable(
 );
 
 /* ------------------------------------------------------------------ */
+/* Journey tracking (live van location)                                */
+/* ------------------------------------------------------------------ */
+
+/** Append-only GPS log pushed by a phone app (OwnTracks / Overland). */
+export const locations = pgTable(
+  "locations",
+  {
+    id: cuid().primaryKey(),
+    lat: doublePrecision().notNull(),
+    lng: doublePrecision().notNull(),
+    /** Device timestamp the fix was taken (OwnTracks `tst`). */
+    recordedAt: timestamp({ mode: "date" }).notNull(),
+    /** Horizontal accuracy in meters, if reported. */
+    accuracy: integer(),
+    /** Speed in meters/second, if reported. */
+    speedMps: doublePrecision(),
+    /** Device battery percentage, if reported. */
+    battery: integer(),
+    /** Where the fix came from: "owntracks" | "overland" | "manual". */
+    source: text().notNull().default("owntracks"),
+    createdAt: timestamp({ mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [index("locations_recorded_idx").on(t.recordedAt)],
+);
+
+/* ------------------------------------------------------------------ */
 /* Relations                                                           */
 /* ------------------------------------------------------------------ */
 
@@ -268,3 +295,5 @@ export type Comment = typeof comments.$inferSelect;
 export type Reaction = typeof reactions.$inferSelect;
 export type Profile = typeof profile.$inferSelect;
 export type GuestbookEntry = typeof guestbook.$inferSelect;
+export type Location = typeof locations.$inferSelect;
+export type NewLocation = typeof locations.$inferInsert;

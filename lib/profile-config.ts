@@ -98,6 +98,11 @@ export const musicSchema = z.object({
   autoplay: z.boolean().default(true),
 });
 
+/** Live journey-map location sharing. `sharing` is the owner kill-switch. */
+export const trackingSchema = z.object({
+  sharing: z.boolean().default(true),
+});
+
 /* ------------------------------------------------------------------ */
 /* Full profile config                                                 */
 /* ------------------------------------------------------------------ */
@@ -109,12 +114,14 @@ export const profileConfigSchema = z.object({
   mood: z.string().max(80).default(""),
   theme: themeSchema.default(themeSchema.parse({})),
   music: musicSchema.default(musicSchema.parse({})),
+  tracking: trackingSchema.default(trackingSchema.parse({})),
   blocks: z.array(blockSchema).max(30).default([]),
 });
 
 export type ProfileConfig = z.infer<typeof profileConfigSchema>;
 export type Background = z.infer<typeof backgroundSchema>;
 export type ThemeConfig = z.infer<typeof themeSchema>;
+export type TrackingConfig = z.infer<typeof trackingSchema>;
 
 /** A fresh default config with a tasteful starter layout. */
 export function defaultProfileConfig(): ProfileConfig {

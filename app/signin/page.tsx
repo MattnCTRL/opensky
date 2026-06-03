@@ -42,8 +42,8 @@ export default async function SignInPage({
         </Link>
         <h1 className="mt-10 text-xl font-semibold">Say hi</h1>
         <p className="text-muted-foreground mt-2 text-sm text-pretty">
-          Sign in with Google to comment and react. You can&apos;t post here —
-          this is {siteConfig.name}&apos;s space — but your name and face make
+          Sign in with Google to comment and react. You can&apos;t post here;
+          this is {siteConfig.name}&apos;s space. But your name and face make
           the conversation real.
         </p>
 
