@@ -169,7 +169,10 @@ export function JourneyMap({ initial }: { initial: JourneySnapshot }) {
 
   return (
     <div className="relative h-[100dvh] w-full">
-      <div ref={containerRef} className="absolute inset-0" />
+      {/* h-full (not absolute inset-0): maplibre's own .maplibregl-map class
+          forces position:relative, which would override `absolute` and collapse
+          the box to 0 height. */}
+      <div ref={containerRef} className="h-full w-full" />
 
       {mapError && (
         <div className="absolute inset-0 flex items-center justify-center px-6 text-center">
