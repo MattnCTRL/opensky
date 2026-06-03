@@ -49,6 +49,8 @@ export const users = pgTable("users", {
   emailVerified: timestamp({ mode: "date" }),
   image: text(),
   // app-specific:
+  /** scrypt hash for email/password accounts; null for OAuth-only users. */
+  passwordHash: text(),
   role: userRole().notNull().default("friend"),
   banned: boolean().notNull().default(false),
   createdAt: timestamp({ mode: "date" }).notNull().defaultNow(),

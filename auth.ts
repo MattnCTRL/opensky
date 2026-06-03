@@ -1,10 +1,18 @@
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
+import Credentials from "next-auth/providers/credentials";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/db";
 import { users, accounts, sessions, verificationTokens } from "@/db/schema";
 import { isOwnerEmail } from "@/lib/env";
+import { verifyPassword } from "@/lib/password";
+
+const credentialsSchema = z.object({
+  email: z.email(),
+  password: z.string().min(1),
+});
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: DrizzleAdapter(db, {
@@ -13,20 +21,57 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     sessionsTable: sessions,
     verificationTokensTable: verificationTokens,
   }),
-  session: { strategy: "database" },
-  providers: [Google],
+  // JWT (not database) sessions: required for the Credentials provider.
+  // Google still creates user/account rows via the adapter; the sessions
+  // table simply goes unused.
+  session: { strategy: "jwt" },
+  providers: [
+    Google,
+    Credentials({
+      credentials: { email: {}, password: {} },
+      async authorize(raw) {
+        const parsed = credentialsSchema.safeParse(raw);
+        if (!parsed.success) return null;
+        const email = parsed.data.email.toLowerCase();
+        const user = await db.query.users.findFirst({
+          where: eq(users.email, email),
+        });
+        if (!user?.passwordHash) return null;
+        const ok = await verifyPassword(parsed.data.password, user.passwordHash);
+        if (!ok) return null;
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          image: user.image,
+        };
+      },
+    }),
+  ],
   pages: { signIn: "/signin" },
   callbacks: {
+    /** Carry the DB user id into the token on first sign-in. */
+    jwt({ token, user }) {
+      if (user?.id) token.id = user.id;
+      return token;
+    },
     /**
-     * Role is derived from email on every request — the OWNER_EMAIL is the
-     * only source of truth. A non-owner can never hold the owner role even
-     * if the DB row is tampered with.
+     * Role is derived from email on every request — OWNER_EMAIL is the only
+     * source of truth, so a non-owner can never hold the owner role. `banned`
+     * is read live from the DB (a JWT can't carry a fresh value).
      */
-    session({ session, user }) {
-      const isOwner = isOwnerEmail(user.email);
-      session.user.id = user.id;
-      session.user.role = isOwner ? "owner" : "friend";
-      session.user.banned = user.banned ?? false;
+    async session({ session, token }) {
+      // token.sub is the user id by default; token.id is set in the jwt cb.
+      const id = typeof token.id === "string" ? token.id : token.sub;
+      if (id) session.user.id = id;
+      session.user.role = isOwnerEmail(session.user.email) ? "owner" : "friend";
+      const row = id
+        ? await db.query.users.findFirst({
+            where: eq(users.id, id),
+            columns: { banned: true },
+          })
+        : null;
+      session.user.banned = row?.banned ?? false;
       return session;
     },
   },

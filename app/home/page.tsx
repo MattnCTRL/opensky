@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { getProfileConfig, getWallPosts, getGuestbook } from "@/lib/profile-queries";
-import { getCurrentUser } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { siteConfig } from "@/lib/site-config";
 import { AccountMenu } from "@/components/account-menu";
 import { SparkleCursor } from "@/components/home/sparkle-cursor";
@@ -49,7 +49,7 @@ export default async function Home() {
     getProfileConfig(),
     getWallPosts(60),
     getGuestbook(100),
-    getCurrentUser(),
+    requireUser("/home"),
   ]);
 
   const { theme } = config;

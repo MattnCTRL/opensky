@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { siteConfig } from "@/lib/site-config";
 import { Logo } from "@/components/brand/logo";
+import { requireUser } from "@/lib/auth";
 import { getJourneySnapshot } from "@/lib/journey-queries";
 import { JourneyMap } from "@/components/journey/journey-map";
 
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function JourneyPage() {
+  await requireUser("/journey");
   const snapshot = await getJourneySnapshot();
 
   return (

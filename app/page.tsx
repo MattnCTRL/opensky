@@ -29,10 +29,10 @@ export default function Landing() {
           @{siteConfig.handle}
         </span>
         <Link
-          href="/feed"
+          href="/signin"
           className="text-sm text-white/85 transition hover:text-white"
         >
-          The feed →
+          Sign in →
         </Link>
       </header>
 

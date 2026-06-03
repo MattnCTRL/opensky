@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/lib/site-config";
 import { Logo } from "@/components/brand/logo";
+import { AuthForm } from "@/components/auth/auth-form";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -40,11 +41,10 @@ export default async function SignInPage({
             {siteConfig.name}
           </span>
         </Link>
-        <h1 className="mt-10 text-xl font-semibold">Say hi</h1>
+        <h1 className="mt-10 text-xl font-semibold">Come along</h1>
         <p className="text-muted-foreground mt-2 text-sm text-pretty">
-          Sign in with Google to comment and react. You can&apos;t post here;
-          this is {siteConfig.name}&apos;s space. But your name and face make
-          the conversation real.
+          Create an account to follow the feed, see the profile, and track where
+          the van is on the journey.
         </p>
 
         <form
@@ -60,15 +60,13 @@ export default async function SignInPage({
           </Button>
         </form>
 
-        <p className="text-muted-foreground mt-6 text-xs">
-          We only use your Google profile to show who&apos;s commenting.
-        </p>
-        <Link
-          href="/feed"
-          className="text-muted-foreground hover:text-foreground mt-8 inline-block text-sm underline underline-offset-4 transition-colors"
-        >
-          Just browsing →
-        </Link>
+        <div className="my-6 flex items-center gap-3">
+          <span className="bg-border h-px flex-1" />
+          <span className="text-muted-foreground text-xs">or</span>
+          <span className="bg-border h-px flex-1" />
+        </div>
+
+        <AuthForm callbackUrl={callbackUrl} />
       </div>
     </main>
   );
