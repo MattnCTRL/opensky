@@ -39,6 +39,7 @@ export function JourneyMap({ initial }: { initial: JourneySnapshot }) {
   const mapRef = useRef<MlMap | null>(null);
   const markerRef = useRef<Marker | null>(null);
   const [snapshot, setSnapshot] = useState<JourneySnapshot>(initial);
+  const [mapError, setMapError] = useState(false);
 
   const sharing = snapshot.sharing;
   const current = snapshot.sharing ? snapshot.current : null;
@@ -50,7 +51,11 @@ export function JourneyMap({ initial }: { initial: JourneySnapshot }) {
     let map: MlMap | null = null;
 
     (async () => {
-      const maplibregl = (await import("maplibre-gl")).default;
+     try {
+      const mod = await import("maplibre-gl");
+      // maplibre-gl ships a CommonJS bundle: Map/Marker live on the module
+      // object itself, not on `.default` (which is undefined under Turbopack).
+      const maplibregl = mod.default ?? mod;
       if (cancelled || !containerRef.current || mapRef.current) return;
 
       map = new maplibregl.Map({
@@ -62,9 +67,11 @@ export function JourneyMap({ initial }: { initial: JourneySnapshot }) {
       });
       mapRef.current = map;
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+      map.on("error", (e) => console.error("[journey-map]", e?.error ?? e));
 
       map.on("load", () => {
         if (!map) return;
+        map.resize();
         map.addSource("track", { type: "geojson", data: lineFeature(track) });
         // soft glow underlay
         map.addLayer({
@@ -102,6 +109,10 @@ export function JourneyMap({ initial }: { initial: JourneySnapshot }) {
           );
         }
       });
+     } catch (err) {
+      console.error("[journey-map] failed to initialize map", err);
+      if (!cancelled) setMapError(true);
+     }
     })();
 
     return () => {
@@ -145,7 +156,8 @@ export function JourneyMap({ initial }: { initial: JourneySnapshot }) {
       if (markerRef.current) {
         markerRef.current.setLngLat([next.lng, next.lat]);
       } else {
-        import("maplibre-gl").then(({ default: maplibregl }) => {
+        import("maplibre-gl").then((mod) => {
+          const maplibregl = mod.default ?? mod;
           if (!mapRef.current) return;
           markerRef.current = new maplibregl.Marker({ element: vanElement() })
             .setLngLat([next.lng, next.lat])
@@ -158,6 +170,14 @@ export function JourneyMap({ initial }: { initial: JourneySnapshot }) {
   return (
     <div className="relative h-[100dvh] w-full">
       <div ref={containerRef} className="absolute inset-0" />
+
+      {mapError && (
+        <div className="absolute inset-0 flex items-center justify-center px-6 text-center">
+          <p className="text-muted-foreground max-w-sm text-sm">
+            The map couldn&apos;t load right now. Please refresh in a moment.
+          </p>
+        </div>
+      )}
 
       {/* Status chip */}
       <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-4">
