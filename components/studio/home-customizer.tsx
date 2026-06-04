@@ -128,7 +128,7 @@ export function HomeCustomizer({ initial }: { initial: ProfileConfig }) {
   const bg = cfg.theme.background;
 
   return (
-    <div className="space-y-6 px-4 py-4 pb-28">
+    <div className="space-y-6 px-4 py-4 pb-44 sm:pb-28">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold">Customize your Home</h2>
         <a
@@ -410,7 +410,9 @@ export function HomeCustomizer({ initial }: { initial: ProfileConfig }) {
         </div>
       </section>
 
-      <div className="bg-background/90 fixed inset-x-0 bottom-0 z-30 border-t p-3 backdrop-blur sm:px-4">
+      {/* Sits above the mobile bottom-nav (h-16 + safe area); flush to the
+          bottom on desktop where the nav is hidden. */}
+      <div className="bg-background/90 fixed inset-x-0 bottom-[calc(4rem_+_env(safe-area-inset-bottom))] z-40 border-t p-3 backdrop-blur sm:bottom-0 sm:px-4">
         <Button
           className="mx-auto flex h-11 w-full max-w-xl"
           onClick={save}
