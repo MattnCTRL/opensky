@@ -1,5 +1,5 @@
 import { db } from "@/db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { posts } from "@/db/schema";
 
 const FEED_PAGE = 12;
@@ -10,7 +10,9 @@ export type FeedPost = Awaited<ReturnType<typeof getFeed>>[number];
 export async function getFeed(page = 0) {
   return db.query.posts.findMany({
     where: eq(posts.status, "published"),
-    orderBy: (p, { desc }) => [desc(p.pinned), desc(p.publishedAt)],
+    // createdAt is a stable tiebreaker so cron-batch posts (which share a
+    // publishedAt instant) keep a deterministic order across pages.
+    orderBy: (p, { desc }) => [desc(p.pinned), desc(p.publishedAt), desc(p.createdAt)],
     with: {
       media: { orderBy: (m, { asc }) => [asc(m.position)] },
     },
@@ -56,7 +58,7 @@ export async function getOwnerPosts() {
 export async function getProfileGrid() {
   return db.query.posts.findMany({
     where: eq(posts.status, "published"),
-    orderBy: (p, { desc }) => [desc(p.pinned), desc(p.publishedAt)],
+    orderBy: (p, { desc }) => [desc(p.pinned), desc(p.publishedAt), desc(p.createdAt)],
     columns: { id: true, type: true },
     with: {
       media: { orderBy: (m, { asc }) => [asc(m.position)], limit: 1 },
@@ -65,23 +67,10 @@ export async function getProfileGrid() {
   });
 }
 
-/** A handful of recent posts with their cover — for the landing hero. */
-export async function getLandingMedia(limit = 8) {
-  return db.query.posts.findMany({
-    where: eq(posts.status, "published"),
-    orderBy: (p, { desc }) => [desc(p.publishedAt)],
-    columns: { id: true, type: true },
-    with: {
-      media: { orderBy: (m, { asc }) => [asc(m.position)], limit: 1 },
-    },
-    limit,
-  });
-}
-
 export async function getPublishedCount() {
-  const rows = await db
-    .select({ id: posts.id })
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
     .from(posts)
     .where(eq(posts.status, "published"));
-  return rows.length;
+  return row?.n ?? 0;
 }

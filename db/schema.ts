@@ -248,7 +248,11 @@ export const locations = pgTable(
     source: text().notNull().default("owntracks"),
     createdAt: timestamp({ mode: "date" }).notNull().defaultNow(),
   },
-  (t) => [index("locations_recorded_idx").on(t.recordedAt)],
+  (t) => [
+    index("locations_recorded_idx").on(t.recordedAt),
+    // Dedupe identical fixes re-sent by a retrying phone app.
+    uniqueIndex("locations_dedupe_idx").on(t.recordedAt, t.lat, t.lng, t.source),
+  ],
 );
 
 /* ------------------------------------------------------------------ */

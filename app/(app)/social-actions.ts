@@ -98,12 +98,15 @@ export async function toggleLike(
     await db.delete(reactions).where(eq(reactions.id, existing.id));
     liked = false;
   } else {
-    await db.insert(reactions).values({
-      userId: user.id,
-      target,
-      targetId,
-      type: "like",
-    });
+    await db
+      .insert(reactions)
+      .values({
+        userId: user.id,
+        target,
+        targetId,
+        type: "like",
+      })
+      .onConflictDoNothing(); // double-click race → no-op, never a 500
     liked = true;
   }
 

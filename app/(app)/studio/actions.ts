@@ -36,35 +36,39 @@ export async function createPost(raw: unknown): Promise<ActionResult> {
       ? new Date(input.publishAt)
       : null;
 
-  const [post] = await db
-    .insert(posts)
-    .values({
-      type: postTypeFor(
-        input.media.length,
-        input.media.map((m) => m.kind),
-      ),
-      caption: input.caption ?? null,
-      location: input.location ?? null,
-      status: input.status,
-      publishedAt,
-      publishAt,
-    })
-    .returning({ id: posts.id });
+  // One transaction so a failed media insert can't leave an orphan post.
+  const post = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(posts)
+      .values({
+        type: postTypeFor(
+          input.media.length,
+          input.media.map((m) => m.kind),
+        ),
+        caption: input.caption ?? null,
+        location: input.location ?? null,
+        status: input.status,
+        publishedAt,
+        publishAt,
+      })
+      .returning({ id: posts.id });
 
-  await db.insert(mediaTable).values(
-    input.media.map((m, i) => ({
-      postId: post.id,
-      kind: m.kind,
-      url: m.url,
-      posterUrl: m.posterUrl ?? null,
-      width: m.width ?? null,
-      height: m.height ?? null,
-      blurData: m.blurData ?? null,
-      durationSec: m.durationSec ?? null,
-      alt: m.alt ?? null,
-      position: m.position ?? i,
-    })),
-  );
+    await tx.insert(mediaTable).values(
+      input.media.map((m, i) => ({
+        postId: created.id,
+        kind: m.kind,
+        url: m.url,
+        posterUrl: m.posterUrl ?? null,
+        width: m.width ?? null,
+        height: m.height ?? null,
+        blurData: m.blurData ?? null,
+        durationSec: m.durationSec ?? null,
+        alt: m.alt ?? null,
+        position: m.position ?? i,
+      })),
+    );
+    return created;
+  });
 
   revalidatePath("/feed");
   revalidatePath("/studio");

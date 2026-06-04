@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/db";
 import { locations, type NewLocation } from "@/db/schema";
@@ -28,31 +29,49 @@ const ownTracksSchema = z.object({
 
 /** Overland batch: GeoJSON Features with a `properties` bag. */
 const overlandSchema = z.object({
-  locations: z.array(
-    z.object({
-      geometry: z.object({
-        coordinates: z.tuple([z.number(), z.number()]), // [lng, lat]
+  locations: z
+    .array(
+      z.object({
+        geometry: z.object({
+          coordinates: z.tuple([z.number(), z.number()]), // [lng, lat]
+        }),
+        properties: z
+          .object({
+            timestamp: z.string().optional(),
+            speed: z.number().optional(), // m/s
+            battery_level: z.number().optional(), // 0..1
+            horizontal_accuracy: z.number().optional(), // meters
+          })
+          .partial()
+          .optional(),
       }),
-      properties: z
-        .object({
-          timestamp: z.string().optional(),
-          speed: z.number().optional(), // m/s
-          battery_level: z.number().optional(), // 0..1
-          horizontal_accuracy: z.number().optional(), // meters
-        })
-        .partial()
-        .optional(),
-    }),
-  ),
+    )
+    .max(500), // bound a single batch
 });
+
+/** Apple/OwnTracks report -1 for "unknown" speed; treat that as null. */
+function cleanSpeed(v: number | undefined): number | null {
+  return v != null && v >= 0 ? v : null;
+}
+
+function safeEqual(a: string, b: string): boolean {
+  const ab = Buffer.from(a);
+  const bb = Buffer.from(b);
+  return ab.length === bb.length && timingSafeEqual(ab, bb);
+}
 
 function authorized(req: NextRequest): boolean {
   const expected = process.env.TRACK_INGEST_SECRET;
   if (!expected) return false; // not configured → reject everything
-  const fromQuery = req.nextUrl.searchParams.get("secret");
-  const auth = req.headers.get("authorization") ?? "";
-  const fromHeader = auth.replace(/^Bearer\s+/i, "");
-  return fromQuery === expected || fromHeader === expected;
+  const fromHeader = (req.headers.get("authorization") ?? "").replace(
+    /^Bearer\s+/i,
+    "",
+  );
+  const fromQuery = req.nextUrl.searchParams.get("secret") ?? "";
+  return (
+    (!!fromHeader && safeEqual(fromHeader, expected)) ||
+    (!!fromQuery && safeEqual(fromQuery, expected))
+  );
 }
 
 function kmhToMps(kmh: number): number {
@@ -88,7 +107,7 @@ export async function POST(req: NextRequest) {
             p.horizontal_accuracy != null
               ? Math.round(p.horizontal_accuracy)
               : null,
-          speedMps: p.speed ?? null,
+          speedMps: cleanSpeed(p.speed),
           battery:
             p.battery_level != null ? Math.round(p.battery_level * 100) : null,
           source: "overland",
@@ -109,7 +128,7 @@ export async function POST(req: NextRequest) {
         lng: ot.data.lon,
         recordedAt: ot.data.tst ? new Date(ot.data.tst * 1000) : new Date(),
         accuracy: ot.data.acc != null ? Math.round(ot.data.acc) : null,
-        speedMps: ot.data.vel != null ? kmhToMps(ot.data.vel) : null,
+        speedMps: cleanSpeed(ot.data.vel != null ? kmhToMps(ot.data.vel) : undefined),
         battery: ot.data.batt ?? null,
         source: "owntracks",
       });
@@ -117,7 +136,8 @@ export async function POST(req: NextRequest) {
   }
 
   if (rows.length > 0) {
-    await db.insert(locations).values(rows);
+    // Dedupe phone-app retries (same fix re-POSTed) via the unique index.
+    await db.insert(locations).values(rows).onConflictDoNothing();
   }
 
   // OwnTracks expects a JSON array body; Overland just wants 200 { result: "ok" }.

@@ -12,10 +12,13 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
-  if (
-    secret &&
-    request.headers.get("authorization") !== `Bearer ${secret}`
-  ) {
+  // With a secret set, require the Bearer token. Without one, only allow
+  // outside production so a misconfigured prod deploy fails closed (Vercel
+  // injects CRON_SECRET automatically when a cron is configured).
+  const authed = secret
+    ? request.headers.get("authorization") === `Bearer ${secret}`
+    : process.env.NODE_ENV !== "production";
+  if (!authed) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

@@ -4,6 +4,7 @@ import * as React from "react";
 import { upload } from "@vercel/blob/client";
 import { toast } from "sonner";
 import { Loader2, Upload } from "lucide-react";
+import { prepareImage } from "@/lib/media";
 
 export function BlobUploadField({
   label,
@@ -24,15 +25,27 @@ export function BlobUploadField({
   async function pick(file: File) {
     setBusy(true);
     try {
-      const ext = file.name.split(".").pop() || "bin";
-      const blob = await upload(`${prefix}/${Date.now()}.${ext}`, file, {
+      // iPhone camera-roll photos are HEIC and the Blob token only accepts
+      // jpeg/png/webp/avif — and browsers can't render HEIC anyway. Convert +
+      // compress images client-side (same pipeline as the composer). Non-image
+      // uploads (e.g. audio) pass through untouched.
+      let toUpload = file;
+      const isImage =
+        file.type.startsWith("image/") ||
+        /\.(hei[cf]|jpe?g|png|webp|avif|gif)$/i.test(file.name);
+      if (isImage) {
+        toUpload = (await prepareImage(file)).file;
+      }
+      const ext = toUpload.name.split(".").pop() || "bin";
+      const blob = await upload(`${prefix}/${Date.now()}.${ext}`, toUpload, {
         access: "public",
         handleUploadUrl: "/api/blob/upload",
       });
       onChange(blob.url);
       toast.success(`${label} uploaded`);
-    } catch {
-      toast.error(`Couldn't upload ${label.toLowerCase()}`);
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? `: ${err.message}` : "";
+      toast.error(`Couldn't upload ${label.toLowerCase()}${detail}`);
     } finally {
       setBusy(false);
     }

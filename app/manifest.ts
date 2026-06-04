@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: siteConfig.name,
     short_name: siteConfig.name,
     description: siteConfig.description,
-    start_url: "/home",
+    start_url: "/feed",
     display: "standalone",
     background_color: "#14213d",
     theme_color: "#14213d",

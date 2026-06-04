@@ -33,6 +33,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const parsed = credentialsSchema.safeParse(raw);
         if (!parsed.success) return null;
         const email = parsed.data.email.toLowerCase();
+        // The owner authenticates via Google only — never password.
+        if (isOwnerEmail(email)) return null;
         const user = await db.query.users.findFirst({
           where: eq(users.email, email),
         });

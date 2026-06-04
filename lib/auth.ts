@@ -19,13 +19,15 @@ export async function isOwner(): Promise<boolean> {
 export async function requireOwner(): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/signin?callbackUrl=/studio");
+  if (user.banned) redirect("/suspended");
   if (user.role !== "owner") redirect("/");
   return user;
 }
 
-/** Require any signed-in, non-banned user (used for commenting/reacting). */
+/** Require any signed-in, non-banned user. Banned users are sent to /suspended. */
 export async function requireUser(callbackUrl = "/"): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user) redirect(`/signin?callbackUrl=${encodeURIComponent(callbackUrl)}`);
+  if (user.banned) redirect("/suspended");
   return user;
 }

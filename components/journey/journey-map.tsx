@@ -38,6 +38,7 @@ export function JourneyMap({ initial }: { initial: JourneySnapshot }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MlMap | null>(null);
   const markerRef = useRef<Marker | null>(null);
+  const markerCreatingRef = useRef(false);
   const [snapshot, setSnapshot] = useState<JourneySnapshot>(initial);
   const [mapError, setMapError] = useState(false);
 
@@ -143,28 +144,43 @@ export function JourneyMap({ initial }: { initial: JourneySnapshot }) {
   // Push fresh data into the live map (marker + line) when snapshot changes.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !map.isStyleLoaded()) return;
+    if (!map) return;
     const next = snapshot.sharing ? snapshot.current : null;
     const nextTrack = snapshot.sharing ? snapshot.track : [];
 
-    const src = map.getSource("track") as
-      | { setData: (d: unknown) => void }
-      | undefined;
-    src?.setData(lineFeature(nextTrack));
+    const apply = () => {
+      const m = mapRef.current;
+      if (!m) return;
+      const src = m.getSource("track") as
+        | { setData: (d: unknown) => void }
+        | undefined;
+      src?.setData(lineFeature(nextTrack));
 
-    if (next) {
+      if (!next) return;
       if (markerRef.current) {
         markerRef.current.setLngLat([next.lng, next.lat]);
-      } else {
-        import("maplibre-gl").then((mod) => {
-          const maplibregl = mod.default ?? mod;
-          if (!mapRef.current) return;
-          markerRef.current = new maplibregl.Marker({ element: vanElement() })
-            .setLngLat([next.lng, next.lat])
-            .addTo(mapRef.current);
-        });
+      } else if (!markerCreatingRef.current) {
+        // Guard against concurrent updates creating two markers.
+        markerCreatingRef.current = true;
+        import("maplibre-gl")
+          .then((mod) => {
+            const maplibregl = mod.default ?? mod;
+            markerCreatingRef.current = false;
+            if (!mapRef.current || markerRef.current) return;
+            markerRef.current = new maplibregl.Marker({ element: vanElement() })
+              .setLngLat([next.lng, next.lat])
+              .addTo(mapRef.current);
+          })
+          .catch(() => {
+            markerCreatingRef.current = false;
+          });
       }
-    }
+    };
+
+    // If the style isn't ready yet, retry on the next idle instead of
+    // silently dropping this update until the next poll.
+    if (map.isStyleLoaded()) apply();
+    else map.once("idle", apply);
   }, [snapshot]);
 
   return (

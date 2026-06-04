@@ -7,13 +7,10 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { signIn } from "@/auth";
 import { hashPassword } from "@/lib/password";
+import { isOwnerEmail } from "@/lib/env";
+import { safeCallback } from "@/lib/safe-callback";
 
 type Result = { ok: true } | { ok: false; error: string };
-
-/** Only allow internal redirect targets. */
-function safeCallback(url: string | undefined): string {
-  return url && url.startsWith("/") && !url.startsWith("//") ? url : "/feed";
-}
 
 const signInSchema = z.object({
   email: z.email("Enter a valid email."),
@@ -60,6 +57,11 @@ export async function signUpWithPassword(
   }
   const email = parsed.data.email.toLowerCase();
 
+  // The owner signs in with Google; block claiming the owner email by password.
+  if (isOwnerEmail(email)) {
+    return { ok: false, error: "This email can't be used to create an account." };
+  }
+
   const existing = await db.query.users.findFirst({
     where: eq(users.email, email),
     columns: { id: true },
@@ -72,12 +74,20 @@ export async function signUpWithPassword(
   }
 
   const passwordHash = await hashPassword(parsed.data.password);
-  await db.insert(users).values({
-    name: parsed.data.name,
-    email,
-    passwordHash,
-    role: "friend",
-  });
+  try {
+    await db.insert(users).values({
+      name: parsed.data.name,
+      email,
+      passwordHash,
+      role: "friend",
+    });
+  } catch {
+    // Unique-violation race (two concurrent signups for the same email).
+    return {
+      ok: false,
+      error: "That email already has an account. Sign in instead.",
+    };
+  }
 
   try {
     await signIn("credentials", {

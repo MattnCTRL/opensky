@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const user = await getCurrentUser();
-  if (!user) {
+  if (!user || user.banned) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   const snapshot = await getJourneySnapshot();

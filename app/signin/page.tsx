@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/lib/site-config";
 import { Logo } from "@/components/brand/logo";
 import { AuthForm } from "@/components/auth/auth-form";
+import { safeCallback } from "@/lib/safe-callback";
 
 export const metadata: Metadata = { title: "Sign in or create an account" };
 
@@ -25,9 +26,10 @@ export default async function SignInPage({
 }: {
   searchParams: Promise<{ callbackUrl?: string; mode?: string }>;
 }) {
-  const { callbackUrl = "/feed", mode } = await searchParams;
+  const { callbackUrl, mode } = await searchParams;
+  const cb = safeCallback(callbackUrl);
   const session = await auth();
-  if (session?.user) redirect(callbackUrl);
+  if (session?.user) redirect(cb);
 
   const isSignup = mode === "signup";
 
@@ -56,7 +58,7 @@ export default async function SignInPage({
           className="mt-8"
           action={async () => {
             "use server";
-            await signIn("google", { redirectTo: callbackUrl });
+            await signIn("google", { redirectTo: cb });
           }}
         >
           <Button type="submit" size="lg" className="h-12 w-full gap-3">
@@ -71,7 +73,7 @@ export default async function SignInPage({
           <span className="bg-border h-px flex-1" />
         </div>
 
-        <AuthForm callbackUrl={callbackUrl} initialMode={isSignup ? "signup" : "signin"} />
+        <AuthForm callbackUrl={cb} initialMode={isSignup ? "signup" : "signin"} />
       </div>
     </main>
   );
