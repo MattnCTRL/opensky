@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { LikeButton } from "@/components/social/like-button";
 import { CommentForm } from "@/components/social/comment-form";
 import { deleteComment, setBanned } from "@/app/(app)/social-actions";
+import { safeExternalUrl } from "@/lib/url";
 import type { CommentNode } from "@/lib/social-queries";
 
 type Viewer = { id: string; role: "owner" | "friend" } | null;
@@ -65,8 +66,11 @@ function Comment({
   return (
     <div className="flex gap-3">
       <Avatar className="size-8 shrink-0">
-        {node.author.image ? (
-          <AvatarImage src={node.author.image} alt="" />
+        {node.author.avatarUrl ?? node.author.image ? (
+          <AvatarImage
+            src={node.author.avatarUrl ?? node.author.image ?? ""}
+            alt=""
+          />
         ) : null}
         <AvatarFallback className="text-xs">
           {initials(node.author.name)}
@@ -75,9 +79,22 @@ function Comment({
 
       <div className="min-w-0 flex-1">
         <div className="text-sm">
-          <span className="font-semibold">
-            {node.author.name ?? "Someone"}
-          </span>
+          {(() => {
+            const link = safeExternalUrl(node.author.link);
+            const name = node.author.name ?? "Someone";
+            return link ? (
+              <a
+                href={link}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className="font-semibold hover:underline"
+              >
+                {name}
+              </a>
+            ) : (
+              <span className="font-semibold">{name}</span>
+            );
+          })()}
           {node.author.role === "owner" && (
             <span className="bg-foreground text-background ml-1.5 rounded px-1 py-0.5 text-[10px] align-middle">
               author

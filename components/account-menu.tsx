@@ -63,6 +63,10 @@ export function AccountMenu({ user }: Props) {
           <span className="truncate">{user.name ?? "You"}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem render={<Link href="/me" />}>
+          <UserIcon className="size-4" />
+          Your profile
+        </DropdownMenuItem>
         {user.role === "owner" && (
           <DropdownMenuItem render={<Link href="/studio" />}>
             Studio

@@ -11,12 +11,19 @@ import {
   addGuestbookEntry,
   deleteGuestbookEntry,
 } from "@/app/(app)/studio/profile-actions";
+import { safeExternalUrl } from "@/lib/url";
 
 export type GuestEntry = {
   id: string;
   body: string;
   createdAt: string | Date;
-  author: { id: string; name: string | null; image: string | null };
+  author: {
+    id: string;
+    name: string | null;
+    image: string | null;
+    avatarUrl: string | null;
+    link: string | null;
+  };
 };
 
 type Viewer = { id: string; role: "owner" | "friend" } | null;
@@ -108,8 +115,11 @@ export function Guestbook({
           return (
             <li key={e.id} className="flex gap-3 text-white">
               <Avatar className="size-8 shrink-0">
-                {e.author.image ? (
-                  <AvatarImage src={e.author.image} alt="" />
+                {e.author.avatarUrl ?? e.author.image ? (
+                  <AvatarImage
+                    src={e.author.avatarUrl ?? e.author.image ?? ""}
+                    alt=""
+                  />
                 ) : null}
                 <AvatarFallback className="text-xs">
                   {(e.author.name ?? "?").slice(0, 2).toUpperCase()}
@@ -117,9 +127,22 @@ export function Guestbook({
               </Avatar>
               <div className="min-w-0 flex-1">
                 <p className="text-sm">
-                  <span className="font-semibold">
-                    {e.author.name ?? "Someone"}
-                  </span>{" "}
+                  {(() => {
+                    const link = safeExternalUrl(e.author.link);
+                    const name = e.author.name ?? "Someone";
+                    return link ? (
+                      <a
+                        href={link}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className="font-semibold hover:underline"
+                      >
+                        {name}
+                      </a>
+                    ) : (
+                      <span className="font-semibold">{name}</span>
+                    );
+                  })()}{" "}
                   <span className="text-white/50 text-xs">
                     {formatDistanceToNow(new Date(e.createdAt), {
                       addSuffix: true,

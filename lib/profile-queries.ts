@@ -39,7 +39,15 @@ export async function getGuestbook(limit = 100) {
     orderBy: [desc(guestbook.createdAt)],
     limit,
     with: {
-      author: { columns: { id: true, name: true, image: true } },
+      author: {
+        columns: {
+          id: true,
+          name: true,
+          image: true,
+          avatarUrl: true,
+          link: true,
+        },
+      },
     },
   });
 }

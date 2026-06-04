@@ -70,10 +70,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const row = id
         ? await db.query.users.findFirst({
             where: eq(users.id, id),
-            columns: { banned: true },
+            columns: { banned: true, avatarUrl: true, name: true, image: true },
           })
         : null;
       session.user.banned = row?.banned ?? false;
+      // Reflect the user's edited avatar/name immediately (no re-login).
+      if (row) {
+        session.user.image = row.avatarUrl ?? row.image ?? session.user.image;
+        session.user.name = row.name ?? session.user.name;
+      }
       return session;
     },
   },

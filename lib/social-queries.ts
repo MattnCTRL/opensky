@@ -11,6 +11,8 @@ export type CommentNode = {
     id: string;
     name: string | null;
     image: string | null;
+    avatarUrl: string | null;
+    link: string | null;
     banned: boolean;
     role: "owner" | "friend";
   };
@@ -77,6 +79,8 @@ export async function getThread(
           id: true,
           name: true,
           image: true,
+          avatarUrl: true,
+          link: true,
           banned: true,
           role: true,
         },

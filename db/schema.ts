@@ -51,6 +51,10 @@ export const users = pgTable("users", {
   // app-specific:
   /** scrypt hash for email/password accounts; null for OAuth-only users. */
   passwordHash: text(),
+  /** User-set avatar (takes precedence over the OAuth `image`). */
+  avatarUrl: text(),
+  /** One optional external link shown on the user's comments. */
+  link: text(),
   role: userRole().notNull().default("friend"),
   banned: boolean().notNull().default(false),
   createdAt: timestamp({ mode: "date" }).notNull().defaultNow(),
