@@ -54,24 +54,21 @@ export default function Landing() {
         </p>
         <div className="mt-12 flex flex-col items-center gap-3 sm:flex-row">
           <Link
-            href="/home"
+            href="/signup"
             className="rounded-full bg-white px-9 py-3.5 text-sm font-semibold text-slate-900 shadow-lg shadow-black/20 transition hover:bg-white/90"
           >
-            Step inside
+            Create your account
           </Link>
           <Link
-            href="/feed"
+            href="/signin"
             className="rounded-full border border-white/50 px-9 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/10"
           >
-            Read the feed
-          </Link>
-          <Link
-            href="/journey"
-            className="rounded-full border border-white/50 px-9 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/10"
-          >
-            Where&apos;s the van?
+            Sign in
           </Link>
         </div>
+        <p className="mt-6 text-sm text-white/70">
+          Sign up to follow the feed and track where the van is.
+        </p>
       </section>
 
       <footer className="mx-auto flex w-full max-w-6xl items-center justify-center gap-2 px-6 py-6 text-center text-xs text-white/60">

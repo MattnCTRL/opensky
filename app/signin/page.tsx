@@ -7,7 +7,7 @@ import { siteConfig } from "@/lib/site-config";
 import { Logo } from "@/components/brand/logo";
 import { AuthForm } from "@/components/auth/auth-form";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Sign in or create an account" };
 
 function GoogleIcon() {
   return (
@@ -23,11 +23,13 @@ function GoogleIcon() {
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; mode?: string }>;
 }) {
-  const { callbackUrl = "/feed" } = await searchParams;
+  const { callbackUrl = "/feed", mode } = await searchParams;
   const session = await auth();
   if (session?.user) redirect(callbackUrl);
+
+  const isSignup = mode === "signup";
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-6 py-16">
@@ -41,10 +43,13 @@ export default async function SignInPage({
             {siteConfig.name}
           </span>
         </Link>
-        <h1 className="mt-10 text-xl font-semibold">Come along</h1>
+        <h1 className="mt-10 text-xl font-semibold">
+          {isSignup ? "Create your account" : "Welcome back"}
+        </h1>
         <p className="text-muted-foreground mt-2 text-sm text-pretty">
-          Create an account to follow the feed, see the profile, and track where
-          the van is on the journey.
+          {isSignup
+            ? "Join to follow the feed, see the profile, and track where the van is on the journey."
+            : "Sign in to follow along and see where the van is."}
         </p>
 
         <form
@@ -56,7 +61,7 @@ export default async function SignInPage({
         >
           <Button type="submit" size="lg" className="h-12 w-full gap-3">
             <GoogleIcon />
-            Continue with Google
+            {isSignup ? "Sign up with Google" : "Continue with Google"}
           </Button>
         </form>
 
@@ -66,7 +71,7 @@ export default async function SignInPage({
           <span className="bg-border h-px flex-1" />
         </div>
 
-        <AuthForm callbackUrl={callbackUrl} />
+        <AuthForm callbackUrl={callbackUrl} initialMode={isSignup ? "signup" : "signin"} />
       </div>
     </main>
   );

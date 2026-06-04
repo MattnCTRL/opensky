@@ -12,8 +12,14 @@ import {
 
 type Mode = "signin" | "signup";
 
-export function AuthForm({ callbackUrl }: { callbackUrl?: string }) {
-  const [mode, setMode] = useState<Mode>("signin");
+export function AuthForm({
+  callbackUrl,
+  initialMode = "signin",
+}: {
+  callbackUrl?: string;
+  initialMode?: Mode;
+}) {
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
