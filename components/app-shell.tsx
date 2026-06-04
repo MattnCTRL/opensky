@@ -37,14 +37,35 @@ export function AppShell({
   return (
     <div className="flex min-h-[100dvh] flex-col">
       <header className="bg-background/80 sticky top-0 z-30 border-b backdrop-blur-md">
-        <div className="mx-auto flex h-14 w-full max-w-xl items-center justify-between px-4">
+        <div className="mx-auto flex h-14 w-full max-w-xl items-center justify-between gap-3 px-4">
           <Link
             href="/home"
-            className="text-foreground hover:text-foreground/80 transition-colors"
+            className="text-foreground hover:text-foreground/80 shrink-0 transition-colors"
           >
-            <BrandMark size={22} className="text-base sm:text-lg" />
+            <BrandMark size={20} className="text-base" />
           </Link>
-          <div className="flex items-center gap-1">
+          {/* Desktop primary nav (mobile uses the bottom bar below). */}
+          <nav className="hidden items-center gap-0.5 sm:flex">
+            {navItems.map(({ href, label }) => {
+              const active =
+                pathname === href || pathname.startsWith(href + "/");
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={cn(
+                    "rounded-md px-2.5 py-1.5 text-sm transition-colors",
+                    active
+                      ? "bg-muted text-foreground font-medium"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+                  )}
+                >
+                  {label}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="flex shrink-0 items-center gap-1">
             <ThemeToggle />
             <AccountMenu user={user} />
           </div>
