@@ -3,7 +3,6 @@ import { requireOwner } from "@/lib/auth";
 import { getOwnerPosts } from "@/lib/queries";
 import { getRecentComments, getBannedUsers } from "@/lib/social-queries";
 import { getProfileConfig } from "@/lib/profile-queries";
-import { HomeCustomizer } from "@/components/studio/home-customizer";
 import { JourneyControls } from "@/components/studio/journey-controls";
 import { PostComposer } from "@/components/studio/post-composer";
 import {
@@ -15,12 +14,8 @@ import {
   type ModComment,
   type BannedUser,
 } from "@/components/studio/moderation-panel";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { StudioTabs } from "@/components/studio/studio-tabs";
 
 export const metadata: Metadata = { title: "Studio" };
 export const dynamic = "force-dynamic";
@@ -38,13 +33,9 @@ export default async function StudioPage({
     getBannedUsers(),
     getProfileConfig(),
   ]);
-  const defaultTab = [
-    "create",
-    "manage",
-    "moderate",
-    "home",
-    "journey",
-  ].includes(tab ?? "")
+  const defaultTab = ["create", "manage", "moderate", "journey"].includes(
+    tab ?? "",
+  )
     ? tab!
     : "create";
 
@@ -53,6 +44,7 @@ export default async function StudioPage({
     status: p.status,
     pinned: p.pinned,
     caption: p.caption,
+    location: p.location,
     cover: p.media[0]
       ? {
           url: p.media[0].url,
@@ -86,20 +78,17 @@ export default async function StudioPage({
 
   return (
     <div className="py-2">
-      <Tabs defaultValue={defaultTab}>
+      <StudioTabs defaultTab={defaultTab}>
         <div className="px-4 pt-2">
           <TabsList className="w-full">
             <TabsTrigger value="create" className="flex-1">
               Create
             </TabsTrigger>
             <TabsTrigger value="manage" className="flex-1">
-              Manage ({managed.length})
+              Manage
             </TabsTrigger>
             <TabsTrigger value="moderate" className="flex-1">
               Moderate
-            </TabsTrigger>
-            <TabsTrigger value="home" className="flex-1">
-              Home
             </TabsTrigger>
             <TabsTrigger value="journey" className="flex-1">
               Journey
@@ -118,13 +107,10 @@ export default async function StudioPage({
             bannedUsers={bannedUsers}
           />
         </TabsContent>
-        <TabsContent value="home">
-          <HomeCustomizer initial={profileConfig} />
-        </TabsContent>
         <TabsContent value="journey">
           <JourneyControls initialSharing={profileConfig.tracking.sharing} />
         </TabsContent>
-      </Tabs>
+      </StudioTabs>
     </div>
   );
 }

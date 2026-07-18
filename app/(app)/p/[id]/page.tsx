@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
-import { ArrowLeft, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { getPostById } from "@/lib/queries";
 import { getThread, getPostEngagement } from "@/lib/social-queries";
 import { getCurrentUser } from "@/lib/auth";
 import { MediaCarousel } from "@/components/media/media-carousel";
 import { toMediaItems } from "@/lib/media-types";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { OwnerAvatar } from "@/components/owner-avatar";
+import { BackButton } from "@/components/back-button";
+import { Linkified } from "@/components/linkified";
 import { LikeButton } from "@/components/social/like-button";
 import { CommentForm } from "@/components/social/comment-form";
 import { CommentThread } from "@/components/social/comment-thread";
@@ -27,7 +28,10 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const post = await getPostById(id);
+  // Same arguments as the page below, so React cache() dedupes the query —
+  // and the owner's drafts get a real title instead of "Post not found".
+  const user = await getCurrentUser();
+  const post = await getPostById(id, user?.role === "owner");
   if (!post) return { title: "Post not found" };
   const firstImage = post.media.find((m) => m.kind === "image");
   const title = caption(post.caption) || `A post by ${siteConfig.name}`;
@@ -66,17 +70,11 @@ export default async function PostPage({
   const signinHref = `/signin?callbackUrl=${encodeURIComponent(`/p/${post.id}`)}`;
 
   const when = post.publishedAt ?? post.createdAt;
-  const initials = siteConfig.name.slice(0, 2).toUpperCase();
 
   return (
     <div className="pb-6">
       <div className="flex items-center gap-2 px-4 py-3">
-        <Link
-          href="/feed"
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
-        >
-          <ArrowLeft className="size-4" /> Back
-        </Link>
+        <BackButton />
         {post.status !== "published" && (
           <span className="bg-muted text-muted-foreground ml-auto rounded-full px-2 py-0.5 text-xs">
             {post.status}
@@ -85,21 +83,22 @@ export default async function PostPage({
       </div>
 
       <header className="flex items-center gap-3 px-4 pb-3">
-        <Avatar className="size-9">
-          <AvatarFallback>{initials}</AvatarFallback>
-        </Avatar>
+        <OwnerAvatar className="size-9" />
         <div className="min-w-0">
           <p className="text-sm leading-tight font-semibold">
             {siteConfig.name}
           </p>
           <p className="text-muted-foreground flex items-center gap-1 text-xs">
-            <time dateTime={new Date(when).toISOString()}>
+            <time
+              dateTime={new Date(when).toISOString()}
+              title={new Date(when).toLocaleString()}
+            >
               {formatDistanceToNow(new Date(when), { addSuffix: true })}
             </time>
             {post.location && (
               <>
                 <span aria-hidden>·</span>
-                <MapPin className="size-3" />
+                <MapPin className="size-3 shrink-0" />
                 {post.location}
               </>
             )}
@@ -107,7 +106,7 @@ export default async function PostPage({
         </div>
       </header>
 
-      <MediaCarousel media={toMediaItems(post.media)} priority />
+      <MediaCarousel media={toMediaItems(post.media)} priority videoControls />
 
       <div className="flex items-center gap-5 px-4 py-3">
         <LikeButton
@@ -126,11 +125,11 @@ export default async function PostPage({
       {post.caption && (
         <p className="px-4 pb-4 text-sm whitespace-pre-wrap">
           <span className="font-semibold">{siteConfig.handle}</span>{" "}
-          {post.caption}
+          <Linkified text={post.caption} />
         </p>
       )}
 
-      <section id="comments" className="mt-2 border-t px-4 py-5">
+      <section id="comments" className="mt-2 scroll-mt-16 border-t px-4 py-5">
         <h2 className="text-sm font-semibold">
           Comments {eng.comments > 0 && `(${eng.comments})`}
         </h2>

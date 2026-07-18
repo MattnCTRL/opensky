@@ -7,20 +7,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { initials } from "@/lib/utils";
 import { BlobUploadField } from "@/components/studio/blob-upload-field";
 import { updateMyProfile } from "@/app/(app)/me/actions";
-
-function initials(name: string): string {
-  return (
-    name
-      .split(" ")
-      .map((p) => p[0])
-      .filter(Boolean)
-      .slice(0, 2)
-      .join("")
-      .toUpperCase() || "?"
-  );
-}
 
 export function EditProfileForm({
   initial,

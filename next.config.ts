@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [{ source: "/favicon.ico", destination: "/icon.svg" }];
   },
+  // The MySpace-style Home page was retired; keep old bookmarks working.
+  async redirects() {
+    return [{ source: "/home", destination: "/feed", permanent: false }];
+  },
 };
 
 export default nextConfig;

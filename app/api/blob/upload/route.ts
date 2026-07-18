@@ -6,8 +6,8 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
 
 /**
  * Issues short-lived client upload tokens. The owner can upload full post media
- * (images/video/audio, large cap); any other signed-in, non-banned user can
- * upload an avatar image only, with a small cap. Banned/anonymous get nothing.
+ * (images/video, large cap); any other signed-in, non-banned user can upload
+ * an avatar image only, with a small cap. Banned/anonymous get nothing.
  */
 export async function POST(request: Request): Promise<NextResponse> {
   const body = (await request.json()) as HandleUploadBody;
@@ -29,11 +29,6 @@ export async function POST(request: Request): Promise<NextResponse> {
               "video/mp4",
               "video/quicktime",
               "video/webm",
-              "audio/mpeg",
-              "audio/mp3",
-              "audio/wav",
-              "audio/ogg",
-              "audio/aac",
             ],
             maximumSizeInBytes: 200 * 1024 * 1024, // 200MB (video headroom)
             addRandomSuffix: true,

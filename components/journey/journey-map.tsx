@@ -199,7 +199,10 @@ export function JourneyMap({ initial }: { initial: JourneySnapshot }) {
       )}
 
       {/* Status chip */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-4">
+      <div
+        className="pointer-events-none absolute inset-x-0 flex justify-center px-4"
+        style={{ bottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
+      >
         <div className="bg-background/85 text-foreground pointer-events-auto rounded-full border px-4 py-2 text-sm shadow-lg backdrop-blur-md">
           {!sharing ? (
             <span className="text-muted-foreground">

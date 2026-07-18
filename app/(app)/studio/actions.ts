@@ -30,11 +30,30 @@ export async function createPost(raw: unknown): Promise<ActionResult> {
   const input = parsed.data;
 
   const now = new Date();
+  // A schedule time that passed while media uploaded in the background just
+  // means "publish now" — exactly what the cron would do on its next tick.
+  if (
+    input.status === "scheduled" &&
+    input.publishAt &&
+    new Date(input.publishAt) <= now
+  ) {
+    input.status = "published";
+    input.publishAt = undefined;
+  }
   const publishedAt = input.status === "published" ? now : null;
   const publishAt =
     input.status === "scheduled" && input.publishAt
       ? new Date(input.publishAt)
       : null;
+
+  // Retry idempotency: blob URLs are unique per upload (random suffix), so if
+  // the first media URL is already attached to a post, that earlier call
+  // committed and this is a retry whose response was lost.
+  const existing = await db.query.media.findFirst({
+    where: eq(mediaTable.url, input.media[0].url),
+    columns: { postId: true },
+  });
+  if (existing) return { ok: true, id: existing.postId };
 
   // One transaction so a failed media insert can't leave an orphan post.
   const post = await db.transaction(async (tx) => {

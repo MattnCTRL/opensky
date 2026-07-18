@@ -27,6 +27,10 @@ export const createPostInput = z
     (v) => v.status !== "scheduled" || !!v.publishAt,
     { message: "A scheduled post needs a date/time.", path: ["publishAt"] },
   );
+// No "must be in the future" refine here: with background uploads, createPost
+// runs after the upload finishes, which can legitimately be past a near-term
+// schedule time. The composer checks at enqueue time; createPost clamps a
+// stale schedule to immediate publish (same as the cron would do).
 
 export type CreatePostInput = z.infer<typeof createPostInput>;
 

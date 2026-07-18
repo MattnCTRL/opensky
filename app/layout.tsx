@@ -4,6 +4,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { PWARegister } from "@/components/pwa-register";
+import { UploadTray } from "@/components/studio/upload-tray";
 import { siteConfig } from "@/lib/site-config";
 
 const geistSans = Geist({
@@ -43,9 +44,11 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  // Must match globals.css --background in each scheme, or the browser
+  // chrome shows a visible seam against the app.
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#14213d" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
   ],
 };
 
@@ -68,6 +71,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           {children}
+          <UploadTray />
           <Toaster position="top-center" />
           <PWARegister />
         </ThemeProvider>

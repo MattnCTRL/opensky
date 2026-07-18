@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
+import { initials } from "@/lib/utils";
 import { Trash2, Ban, ShieldCheck, ExternalLink } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -31,17 +32,6 @@ export type BannedUser = {
   image: string | null;
   email: string;
 };
-
-function initials(name: string | null) {
-  return (
-    name
-      ?.split(" ")
-      .map((p) => p[0])
-      .slice(0, 2)
-      .join("")
-      .toUpperCase() ?? "?"
-  );
-}
 
 export function ModerationPanel({
   comments,

@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { upload } from "@vercel/blob/client";
 import { toast } from "sonner";
 import {
   Camera,
@@ -12,6 +11,8 @@ import {
   ArrowLeft,
   ArrowRight,
   MapPin,
+  RotateCcw,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,13 +20,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { prepareImage, prepareVideo } from "@/lib/media";
-import { createPost } from "@/app/(app)/studio/actions";
+import { locationFromFile } from "@/lib/exif-location";
+import { enqueuePost } from "@/lib/upload-manager";
 
 type Item = {
   id: string;
   kind: "image" | "video";
   status: "preparing" | "ready" | "error";
   previewUrl: string;
+  /** The untouched picked file — kept for retry (and EXIF reads). */
+  original: File;
   file?: File;
   poster?: File;
   width?: number;
@@ -39,91 +43,166 @@ type Mode = "publish" | "draft" | "schedule";
 
 const MAX = 10;
 
+/** Local-time `datetime-local` value for "now", for the schedule min. */
+function localDatetimeNow() {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+}
+
 export function PostComposer() {
   const router = useRouter();
   const [items, setItems] = React.useState<Item[]>([]);
   const [caption, setCaption] = React.useState("");
   const [location, setLocation] = React.useState("");
+  const [locationAuto, setLocationAuto] = React.useState(false);
   const [mode, setMode] = React.useState<Mode>("publish");
   const [scheduleAt, setScheduleAt] = React.useState("");
-  const [submitting, setSubmitting] = React.useState(false);
 
   const cameraRef = React.useRef<HTMLInputElement>(null);
   const libraryRef = React.useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = React.useState(false);
   const dragDepth = React.useRef(0);
+  const locationTouched = React.useRef(false);
+  const locationLookup = React.useRef(false);
+  // Bumped on submit/removal so an in-flight geocode can't write a previous
+  // composition's location into the next one.
+  const lookupGen = React.useRef(0);
+  // Mirrors items for synchronous MAX checks and unmount cleanup.
+  const itemsRef = React.useRef<Item[]>([]);
 
-  async function addFiles(list: FileList | null) {
-    if (!list?.length) return;
-    const room = MAX - items.length;
-    const files = Array.from(list).slice(0, room);
-    if (list.length > room) {
-      toast.warning(`You can attach up to ${MAX} items.`);
-    }
+  React.useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
 
-    for (const file of files) {
-      const id = crypto.randomUUID();
-      const isVideo = file.type.startsWith("video/");
-      const previewUrl = URL.createObjectURL(file);
-      setItems((prev) => [
-        ...prev,
-        {
-          id,
-          kind: isVideo ? "video" : "image",
-          status: "preparing",
-          previewUrl,
-          alt: "",
-        },
-      ]);
+  // Anything never handed to the upload manager must be revoked on unmount,
+  // or abandoned compositions pin their files for the whole session.
+  React.useEffect(
+    () => () => {
+      for (const it of itemsRef.current) URL.revokeObjectURL(it.previewUrl);
+    },
+    [],
+  );
 
-      try {
-        if (isVideo) {
-          const v = await prepareVideo(file);
-          setItems((prev) =>
-            prev.map((it) =>
-              it.id === id
-                ? {
-                    ...it,
-                    status: "ready",
-                    file: v.file,
-                    poster: v.poster,
-                    width: v.width,
-                    height: v.height,
-                    durationSec: v.durationSec,
-                  }
-                : it,
-            ),
-          );
-        } else {
-          const img = await prepareImage(file);
-          setItems((prev) =>
-            prev.map((it) =>
-              it.id === id
-                ? {
-                    ...it,
-                    status: "ready",
-                    file: img.file,
-                    width: img.width,
-                    height: img.height,
-                    blurData: img.blurData,
-                  }
-                : it,
-            ),
-          );
-        }
-      } catch (err) {
-        console.error(err);
-        toast.error(`Couldn't process ${file.name}`);
-        setItems((prev) =>
-          prev.map((it) =>
-            it.id === id ? { ...it, status: "error" } : it,
-          ),
-        );
+  /** Pull GPS EXIF off the original files and prefill the location field. */
+  async function maybeFillLocation(files: File[]) {
+    if (locationTouched.current || locationLookup.current) return;
+    locationLookup.current = true;
+    const gen = lookupGen.current;
+    try {
+      for (const file of files) {
+        if (file.type.startsWith("video/")) continue;
+        const name = await locationFromFile(file);
+        if (lookupGen.current !== gen || locationTouched.current) return;
+        if (!name) continue;
+        setLocation((prev) => {
+          if (prev) return prev;
+          setLocationAuto(true);
+          return name;
+        });
+        return;
       }
+    } finally {
+      locationLookup.current = false;
     }
   }
 
+  async function prepare(id: string, file: File) {
+    const isVideo = file.type.startsWith("video/");
+    try {
+      if (isVideo) {
+        const v = await prepareVideo(file);
+        setItems((prev) =>
+          prev.map((it) =>
+            it.id === id
+              ? {
+                  ...it,
+                  status: "ready",
+                  file: v.file,
+                  poster: v.poster,
+                  width: v.width,
+                  height: v.height,
+                  durationSec: v.durationSec,
+                }
+              : it,
+          ),
+        );
+      } else {
+        const img = await prepareImage(file);
+        setItems((prev) =>
+          prev.map((it) =>
+            it.id === id
+              ? {
+                  ...it,
+                  status: "ready",
+                  file: img.file,
+                  width: img.width,
+                  height: img.height,
+                  blurData: img.blurData,
+                }
+              : it,
+          ),
+        );
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error(`Couldn't process ${file.name}`);
+      setItems((prev) =>
+        prev.map((it) => (it.id === id ? { ...it, status: "error" } : it)),
+      );
+    }
+  }
+
+  async function addFiles(list: FileList | null) {
+    if (!list?.length) return;
+    const files = Array.from(list);
+
+    // EXIF must be read from the originals — the prep pipeline re-encodes
+    // through canvas and strips it. Fire-and-forget alongside prep.
+    void maybeFillLocation(files);
+
+    let warned = false;
+    for (const file of files) {
+      // Re-check against the ref each iteration: overlapping addFiles calls
+      // (drop + picker while a batch is still preparing) must share the cap.
+      if (itemsRef.current.length >= MAX) {
+        if (!warned) toast.warning(`You can attach up to ${MAX} items.`);
+        warned = true;
+        break;
+      }
+      const id = crypto.randomUUID();
+      const isVideo = file.type.startsWith("video/");
+      const previewUrl = URL.createObjectURL(file);
+      const item: Item = {
+        id,
+        kind: isVideo ? "video" : "image",
+        status: "preparing",
+        previewUrl,
+        original: file,
+        alt: "",
+      };
+      itemsRef.current = [...itemsRef.current, item];
+      setItems((prev) => [...prev, item]);
+      await prepare(id, file);
+    }
+  }
+
+  function retryItem(id: string) {
+    const target = items.find((it) => it.id === id);
+    if (!target) return;
+    setItems((prev) =>
+      prev.map((it) =>
+        it.id === id ? { ...it, status: "preparing" } : it,
+      ),
+    );
+    void prepare(id, target.original);
+  }
+
   function removeItem(id: string) {
+    // The removed photo may be the GPS source — drop any pending lookup.
+    lookupGen.current++;
+    locationLookup.current = false;
+    itemsRef.current = itemsRef.current.filter((it) => it.id !== id);
     setItems((prev) => {
       const target = prev.find((it) => it.id === id);
       if (target) URL.revokeObjectURL(target.previewUrl);
@@ -145,92 +224,61 @@ export function PostComposer() {
   const ready =
     items.length > 0 &&
     items.every((it) => it.status === "ready") &&
-    !submitting &&
     (mode !== "schedule" || !!scheduleAt);
 
-  async function onSubmit() {
+  /**
+   * Hands the post to the background upload manager and gets out of the way —
+   * no waiting on this screen while media uploads.
+   */
+  function onSubmit() {
     if (!ready) return;
-    setSubmitting(true);
-    const toastId = toast.loading("Uploading…");
+    if (mode === "schedule") {
+      // Validate NOW — createPost only runs after the background upload, so
+      // this is the last moment the user can adjust the time.
+      if (!scheduleAt || new Date(scheduleAt).getTime() <= Date.now()) {
+        toast.error("Pick a schedule time in the future.");
+        return;
+      }
+    }
 
-    try {
-      const media = [];
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        if (!it.file) continue;
-
-        const ext = it.kind === "video" ? "mp4" : "jpg";
-        const blob = await upload(
-          `posts/${Date.now()}-${i}.${ext}`,
-          it.file,
-          { access: "public", handleUploadUrl: "/api/blob/upload" },
-        );
-
-        let posterUrl: string | undefined;
-        if (it.poster) {
-          const p = await upload(
-            `posts/${Date.now()}-${i}-poster.jpg`,
-            it.poster,
-            { access: "public", handleUploadUrl: "/api/blob/upload" },
-          );
-          posterUrl = p.url;
-        }
-
-        media.push({
-          url: blob.url,
+    enqueuePost({
+      mode,
+      caption: caption.trim() || undefined,
+      location: location.trim() || undefined,
+      publishAt:
+        mode === "schedule" && scheduleAt
+          ? new Date(scheduleAt).toISOString()
+          : undefined,
+      // Preview URLs transfer to the manager (revoked when the job is
+      // dismissed), so no revoke here.
+      items: items
+        .filter((it) => it.status === "ready" && it.file)
+        .map((it) => ({
           kind: it.kind,
+          file: it.file!,
+          poster: it.poster,
           width: it.width,
           height: it.height,
           blurData: it.blurData,
-          posterUrl,
           durationSec: it.durationSec,
           alt: it.alt || undefined,
-          position: i,
-        });
-      }
+          previewUrl: it.previewUrl,
+        })),
+    });
 
-      const result = await createPost({
-        caption: caption.trim() || undefined,
-        location: location.trim() || undefined,
-        status:
-          mode === "publish"
-            ? "published"
-            : mode === "draft"
-              ? "draft"
-              : "scheduled",
-        publishAt:
-          mode === "schedule" && scheduleAt
-            ? new Date(scheduleAt).toISOString()
-            : undefined,
-        media,
-      });
+    // Invalidate any in-flight EXIF lookup so it can't fill the next post.
+    lookupGen.current++;
+    locationLookup.current = false;
+    itemsRef.current = [];
+    setItems([]);
+    setCaption("");
+    setLocation("");
+    setLocationAuto(false);
+    setScheduleAt("");
+    locationTouched.current = false;
 
-      if (!result.ok) {
-        toast.error(result.error, { id: toastId });
-        setSubmitting(false);
-        return;
-      }
-
-      toast.success(
-        mode === "publish"
-          ? "Posted!"
-          : mode === "draft"
-            ? "Saved as draft"
-            : "Scheduled",
-        { id: toastId },
-      );
-      items.forEach((it) => URL.revokeObjectURL(it.previewUrl));
-      setItems([]);
-      setCaption("");
-      setLocation("");
-      router.refresh();
-      if (mode === "publish" && result.id) {
-        router.push(`/p/${result.id}`);
-      }
-    } catch (err) {
-      console.error(err);
-      toast.error("Upload failed. Please try again.", { id: toastId });
-      setSubmitting(false);
+    if (mode === "publish") {
+      router.push("/feed");
     }
   }
 
@@ -343,17 +391,22 @@ export function PostComposer() {
                   </div>
                 )}
                 {it.status === "error" && (
-                  <div className="absolute inset-0 grid place-items-center bg-red-500/50 text-xs text-white">
-                    failed
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => retryItem(it.id)}
+                    className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/60 text-xs text-white"
+                  >
+                    <RotateCcw className="size-4" />
+                    Tap to retry
+                  </button>
                 )}
                 <button
                   type="button"
                   onClick={() => removeItem(it.id)}
                   aria-label="Remove"
-                  className="absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-black/60 text-white"
+                  className="absolute top-1 right-1 grid size-8 place-items-center rounded-full bg-black/60 text-white"
                 >
-                  <X className="size-3.5" />
+                  <X className="size-4" />
                 </button>
                 <div className="absolute inset-x-1 bottom-1 flex justify-between">
                   <button
@@ -361,18 +414,18 @@ export function PostComposer() {
                     onClick={() => move(it.id, -1)}
                     disabled={i === 0}
                     aria-label="Move left"
-                    className="grid size-6 place-items-center rounded-full bg-black/60 text-white disabled:opacity-30"
+                    className="grid size-8 place-items-center rounded-full bg-black/60 text-white disabled:opacity-30"
                   >
-                    <ArrowLeft className="size-3.5" />
+                    <ArrowLeft className="size-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => move(it.id, 1)}
                     disabled={i === items.length - 1}
                     aria-label="Move right"
-                    className="grid size-6 place-items-center rounded-full bg-black/60 text-white disabled:opacity-30"
+                    className="grid size-8 place-items-center rounded-full bg-black/60 text-white disabled:opacity-30"
                   >
-                    <ArrowRight className="size-3.5" />
+                    <ArrowRight className="size-4" />
                   </button>
                 </div>
               </div>
@@ -381,6 +434,7 @@ export function PostComposer() {
               <button
                 type="button"
                 onClick={() => libraryRef.current?.click()}
+                aria-label="Add more media"
                 className="border-border text-muted-foreground grid aspect-square w-28 shrink-0 place-items-center rounded-xl border border-dashed"
               >
                 <ImagePlus className="size-5" />
@@ -408,12 +462,22 @@ export function PostComposer() {
                 <Input
                   id="location"
                   value={location}
-                  onChange={(e) => setLocation(e.target.value)}
+                  onChange={(e) => {
+                    locationTouched.current = true;
+                    setLocationAuto(false);
+                    setLocation(e.target.value);
+                  }}
                   placeholder="Where was this?"
                   className="pl-9"
                   maxLength={200}
                 />
               </div>
+              {locationAuto && (
+                <p className="text-muted-foreground flex items-center gap-1 text-xs">
+                  <Sparkles className="size-3" /> From your photo — edit if it
+                  looks off
+                </p>
+              )}
             </div>
 
             <div className="flex gap-2">
@@ -435,25 +499,28 @@ export function PostComposer() {
             </div>
 
             {mode === "schedule" && (
-              <Input
-                type="datetime-local"
-                value={scheduleAt}
-                onChange={(e) => setScheduleAt(e.target.value)}
-              />
+              <div className="space-y-1.5">
+                <Label htmlFor="schedule-at">Goes live</Label>
+                <Input
+                  id="schedule-at"
+                  type="datetime-local"
+                  value={scheduleAt}
+                  min={localDatetimeNow()}
+                  onChange={(e) => setScheduleAt(e.target.value)}
+                />
+              </div>
             )}
 
-            <Button
-              className="h-12 w-full"
-              disabled={!ready}
-              onClick={onSubmit}
-            >
-              {submitting && <Loader2 className="size-4 animate-spin" />}
+            <Button className="h-12 w-full" disabled={!ready} onClick={onSubmit}>
               {mode === "publish"
                 ? "Share"
                 : mode === "draft"
                   ? "Save draft"
                   : "Schedule"}
             </Button>
+            <p className="text-muted-foreground text-center text-xs">
+              Uploads continue in the background — you can keep browsing.
+            </p>
           </div>
         </>
       )}

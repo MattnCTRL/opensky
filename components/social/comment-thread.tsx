@@ -6,24 +6,24 @@ import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import { Trash2, Ban, ShieldCheck } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { LikeButton } from "@/components/social/like-button";
 import { CommentForm } from "@/components/social/comment-form";
 import { deleteComment, setBanned } from "@/app/(app)/social-actions";
 import { safeExternalUrl } from "@/lib/url";
+import { initials } from "@/lib/utils";
 import type { CommentNode } from "@/lib/social-queries";
 
 type Viewer = { id: string; role: "owner" | "friend" } | null;
-
-function initials(name: string | null) {
-  return (
-    name
-      ?.split(" ")
-      .map((p) => p[0])
-      .slice(0, 2)
-      .join("")
-      .toUpperCase() ?? "?"
-  );
-}
 
 function Comment({
   node,
@@ -45,6 +45,7 @@ function Comment({
   const router = useRouter();
   const [replying, setReplying] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
+  const [confirmDelete, setConfirmDelete] = React.useState(false);
 
   const isOwner = viewer?.role === "owner";
   const isAuthor = viewer?.id === node.author.id;
@@ -143,17 +144,42 @@ function Comment({
             </button>
           )}
           {canDelete && (
-            <button
-              type="button"
-              disabled={busy}
-              className="hover:text-destructive inline-flex items-center gap-1 disabled:opacity-50"
-              onClick={() => {
-                if (confirm("Delete this comment?"))
-                  act(() => deleteComment(node.id));
-              }}
-            >
-              <Trash2 className="size-3.5" />
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={busy}
+                aria-label="Delete comment"
+                className="hover:text-destructive inline-flex items-center gap-1 disabled:opacity-50"
+                onClick={() => setConfirmDelete(true)}
+              >
+                <Trash2 className="size-3.5" />
+              </button>
+              <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Delete this comment?</DialogTitle>
+                    <DialogDescription>
+                      It will be removed for everyone. This can&apos;t be
+                      undone.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter>
+                    <DialogClose
+                      render={<Button variant="outline">Cancel</Button>}
+                    />
+                    <Button
+                      variant="destructive"
+                      onClick={() => {
+                        setConfirmDelete(false);
+                        act(() => deleteComment(node.id));
+                      }}
+                    >
+                      Delete
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </>
           )}
           {canBan && (
             <button

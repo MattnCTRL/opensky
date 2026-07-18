@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { signOutAction } from "@/lib/session-actions";
+import { initials } from "@/lib/utils";
 
 type Props = {
   user:
@@ -29,14 +30,6 @@ export function AccountMenu({ user }: Props) {
     );
   }
 
-  const initials =
-    user.name
-      ?.split(" ")
-      .map((p) => p[0])
-      .slice(0, 2)
-      .join("")
-      .toUpperCase() ?? "?";
-
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -44,13 +37,13 @@ export function AccountMenu({ user }: Props) {
           <button
             type="button"
             aria-label="Account"
-            className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="grid size-9 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         }
       >
         <Avatar className="size-8">
           {user.image ? <AvatarImage src={user.image} alt="" /> : null}
-          <AvatarFallback>{initials}</AvatarFallback>
+          <AvatarFallback>{initials(user.name)}</AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">

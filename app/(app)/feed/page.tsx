@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Camera } from "lucide-react";
-import { getFeed, hasNextFeedPage } from "@/lib/queries";
+import { getFeedPage, feedCursorFor } from "@/lib/queries";
 import { getPostEngagement } from "@/lib/social-queries";
 import { getCurrentUser } from "@/lib/auth";
 import { PostCard } from "@/components/feed/post-card";
+import { FeedInfinite } from "@/components/feed/feed-infinite";
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/lib/site-config";
 
@@ -19,9 +20,8 @@ export default async function FeedPage({
   const { page: pageParam } = await searchParams;
   const page = Math.max(0, Number(pageParam) || 0);
 
-  const [posts, hasNext, user] = await Promise.all([
-    getFeed(page),
-    hasNextFeedPage(page),
+  const [{ posts, hasNext }, user] = await Promise.all([
+    getFeedPage(page),
     getCurrentUser(),
   ]);
 
@@ -68,28 +68,10 @@ export default async function FeedPage({
         />
       ))}
 
-      <div className="flex items-center justify-between px-4 pt-2">
-        {page > 0 ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            render={<Link href={`/feed?page=${page - 1}`} />}
-          >
-            ← Newer
-          </Button>
-        ) : (
-          <span />
-        )}
-        {hasNext && (
-          <Button
-            variant="ghost"
-            size="sm"
-            render={<Link href={`/feed?page=${page + 1}`} />}
-          >
-            Older →
-          </Button>
-        )}
-      </div>
+      <FeedInfinite
+        initialCursor={feedCursorFor(posts[posts.length - 1])}
+        initialHasNext={hasNext}
+      />
     </div>
   );
 }
