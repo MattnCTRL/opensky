@@ -17,6 +17,10 @@ const schema = z.object({
   TRACK_INGEST_SECRET: z.string().optional(),
   /** Bearer secret Vercel Cron sends to /api/cron/publish. */
   CRON_SECRET: z.string().optional(),
+  /** Resend API key for transactional email (password reset). */
+  RESEND_API_KEY: z.string().optional(),
+  /** From address for transactional email, e.g. "OpenSky <no-reply@…>". */
+  EMAIL_FROM: z.string().optional(),
 });
 
 export type Env = z.infer<typeof schema>;

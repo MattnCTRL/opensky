@@ -52,9 +52,37 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   pages: { signIn: "/signin" },
   callbacks: {
-    /** Carry the DB user id into the token on first sign-in. */
-    jwt({ token, user }) {
+    /**
+     * Carry the DB user id into the token on first sign-in, and invalidate
+     * tokens that predate a password change (e.g. a reset) so resetting the
+     * password logs out any older sessions. Returning null destroys the JWT.
+     */
+    async jwt({ token, user }) {
       if (user?.id) token.id = user.id;
+      const id = typeof token.id === "string" ? token.id : token.sub;
+      // `iat` is the token's issued-at in whole seconds. Only accounts that
+      // have actually changed a password ever get invalidated here.
+      if (id && typeof token.iat === "number") {
+        try {
+          const row = await db.query.users.findFirst({
+            where: eq(users.id, id),
+            columns: { passwordChangedAt: true },
+          });
+          // Compare at second granularity (iat has no sub-second part) so a
+          // fresh sign-in in the same second as the reset isn't wrongly
+          // logged out; genuinely older tokens are still invalidated.
+          if (
+            row?.passwordChangedAt &&
+            token.iat < Math.floor(row.passwordChangedAt.getTime() / 1000)
+          ) {
+            return null;
+          }
+        } catch (err) {
+          // A transient DB error must not throw out of this callback — that
+          // would drop the session. Keep it; the next request re-checks.
+          console.error("[auth] password-change check failed", err);
+        }
+      }
       return token;
     },
     /**

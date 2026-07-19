@@ -55,6 +55,12 @@ export const users = pgTable("users", {
   avatarUrl: text(),
   /** One optional external link shown on the user's comments. */
   link: text(),
+  /**
+   * When the password was last changed (e.g. via reset). Sessions (JWTs)
+   * issued before this are treated as invalid, so a reset logs out old
+   * sessions. Null for accounts that have never set/changed a password.
+   */
+  passwordChangedAt: timestamp({ mode: "date" }),
   role: userRole().notNull().default("friend"),
   banned: boolean().notNull().default(false),
   createdAt: timestamp({ mode: "date" }).notNull().defaultNow(),
@@ -100,6 +106,31 @@ export const verificationTokens = pgTable(
   },
   (t) => [primaryKey({ columns: [t.identifier, t.token] })],
 );
+
+/**
+ * Single-use password-reset tokens. Only the SHA-256 hash of the token is
+ * stored, so a database read never yields a usable reset link. Rows are
+ * deleted on use and can be swept once expired.
+ */
+export const passwordResetTokens = pgTable(
+  "password_reset_tokens",
+  {
+    id: cuid().primaryKey(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** SHA-256 hex of the raw token that was emailed to the user. */
+    tokenHash: text().notNull().unique(),
+    expires: timestamp({ mode: "date" }).notNull(),
+    createdAt: timestamp({ mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("prt_user_idx").on(t.userId),
+    index("prt_expires_idx").on(t.expires),
+  ],
+);
+
+export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
 
 /* ------------------------------------------------------------------ */
 /* App tables                                                          */

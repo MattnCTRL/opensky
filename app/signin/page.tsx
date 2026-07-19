@@ -37,14 +37,19 @@ function GoogleIcon() {
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string; mode?: string }>;
+  searchParams: Promise<{
+    callbackUrl?: string;
+    mode?: string;
+    reset?: string;
+  }>;
 }) {
-  const { callbackUrl, mode } = await searchParams;
+  const { callbackUrl, mode, reset } = await searchParams;
   const cb = safeCallback(callbackUrl);
   const session = await auth();
   if (session?.user) redirect(cb);
 
   const isSignup = mode === "signup";
+  const justReset = reset === "success";
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-6 py-16">
@@ -61,6 +66,11 @@ export default async function SignInPage({
         <h1 className="mt-10 text-xl font-semibold">
           {isSignup ? "Create your account" : "Welcome back"}
         </h1>
+        {justReset && (
+          <p className="mt-4 rounded-lg border border-green-600/30 bg-green-600/10 px-3 py-2 text-sm text-green-700 dark:text-green-400">
+            Password updated. Sign in with your new password.
+          </p>
+        )}
         <p className="text-muted-foreground mt-2 text-sm text-pretty">
           {isSignup
             ? "Join to follow the feed, see the profile, and track where the van is on the journey."
