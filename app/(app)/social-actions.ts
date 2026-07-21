@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { comments, reactions, posts, users } from "@/db/schema";
 import { getCurrentUser, requireOwner } from "@/lib/auth";
+import { getPostLikers, type Liker } from "@/lib/social-queries";
 import { commentInput } from "@/lib/validation";
 
 type Result =
@@ -13,6 +14,20 @@ type Result =
 
 const SIGN_IN = "Sign in to join the conversation.";
 const BANNED = "Your account can't comment or react.";
+
+/** The list of people who liked a post. Any signed-in, non-banned user. */
+export async function listPostLikers(
+  postId: string,
+): Promise<{ ok: true; likers: Liker[] } | { ok: false; error: string }> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "Sign in to see who liked this." };
+  if (user.banned) return { ok: false, error: BANNED };
+  if (typeof postId !== "string" || !postId) {
+    return { ok: false, error: "Unknown post." };
+  }
+  const likers = await getPostLikers(postId);
+  return { ok: true, likers };
+}
 
 export async function addComment(raw: unknown): Promise<Result> {
   const user = await getCurrentUser();

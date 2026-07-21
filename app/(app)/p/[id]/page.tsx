@@ -11,6 +11,7 @@ import { OwnerAvatar } from "@/components/owner-avatar";
 import { BackButton } from "@/components/back-button";
 import { Linkified } from "@/components/linkified";
 import { LikeButton } from "@/components/social/like-button";
+import { LikedBy } from "@/components/social/liked-by";
 import { CommentForm } from "@/components/social/comment-form";
 import { CommentThread } from "@/components/social/comment-thread";
 import { siteConfig } from "@/lib/site-config";
@@ -116,10 +117,18 @@ export default async function PostPage({
           initialLiked={eng.viewerLiked}
           initialCount={eng.likes}
           canInteract={canInteract}
+          showCount={false}
         />
         <span className="text-muted-foreground text-sm">
           {eng.comments} {eng.comments === 1 ? "comment" : "comments"}
         </span>
+      </div>
+      <div className="px-4 pb-1">
+        <LikedBy
+          postId={post.id}
+          initialLiked={eng.viewerLiked}
+          initialCount={eng.likes}
+        />
       </div>
 
       {post.caption && (

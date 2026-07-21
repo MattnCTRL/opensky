@@ -172,13 +172,16 @@ function AutoplayVideo({
 }
 
 /**
- * One aspect ratio for the whole carousel (from the first item, clamped to
- * Instagram's 4:5…1.91:1 band) so the height never jumps mid-swipe.
+ * One aspect ratio for the whole carousel (from the first item) so the card
+ * height never jumps mid-swipe. Clamped only at the extremes (taller than a
+ * 3:4 phone portrait, or wider than 1.91:1) to keep cards a sane shape; images
+ * are shown with object-contain, so this only affects the frame, never crops
+ * the photo.
  */
 function carouselAspect(media: MediaItem[]): string {
   const m = media[0];
   if (!m?.width || !m?.height) return "0.8";
-  return String(Math.min(1.91, Math.max(0.8, m.width / m.height)));
+  return String(Math.min(1.91, Math.max(0.75, m.width / m.height)));
 }
 
 function Slide({
@@ -208,7 +211,11 @@ function Slide({
           preload={priority}
           placeholder={m.blurData ? "blur" : "empty"}
           blurDataURL={m.blurData ?? undefined}
-          className="object-cover"
+          // Contain, not cover: show the whole photo as uploaded rather than
+          // cropping/zooming it to fill a fixed frame. Set via `style` (not
+          // just a class) so next/image sizes the blur placeholder to match,
+          // avoiding a cover→contain "pop" when the sharp image loads.
+          style={{ objectFit: "contain" }}
         />
       )}
     </div>

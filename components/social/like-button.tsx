@@ -5,6 +5,12 @@ import { Heart } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { toggleLike } from "@/app/(app)/social-actions";
+import {
+  likeKey,
+  setLikeOverride,
+  clearLikeOverride,
+  useLikeState,
+} from "@/lib/like-store";
 
 export function LikeButton({
   target,
@@ -14,6 +20,7 @@ export function LikeButton({
   initialCount,
   canInteract,
   size = "default",
+  showCount = true,
 }: {
   target: "post" | "comment";
   targetId: string;
@@ -22,25 +29,16 @@ export function LikeButton({
   initialCount: number;
   canInteract: boolean;
   size?: "default" | "sm";
+  /** Hide the inline count (e.g. posts show it via a separate "N likes"). */
+  showCount?: boolean;
 }) {
   const [, start] = React.useTransition();
-
-  // Local override keyed to the props it was derived from. Infinite-scroll
-  // cards keep frozen props forever, so the override must persist there;
-  // when the server DOES deliver fresh props (page-0 refresh), the key
-  // changes and server truth wins automatically. (useOptimistic would snap
-  // back to the frozen props the moment the action settles.)
-  const baseKey = `${initialLiked}:${initialCount}`;
-  const [override, setOverride] = React.useState<{
-    liked: boolean;
-    count: number;
-    base: string;
-  } | null>(null);
-
-  const state =
-    override && override.base === baseKey
-      ? override
-      : { liked: initialLiked, count: initialCount };
+  const key = likeKey(target, targetId);
+  const base = `${initialLiked}:${initialCount}`;
+  // Shared optimistic state so the heart and any "N likes" label agree, and
+  // both persist on frozen infinite-scroll cards. Server truth wins whenever
+  // fresh props change `base`.
+  const state = useLikeState(key, initialLiked, initialCount);
 
   function onClick() {
     if (!canInteract) {
@@ -48,25 +46,24 @@ export function LikeButton({
       return;
     }
     const nextLiked = !state.liked;
-    setOverride({
+    setLikeOverride(key, {
       liked: nextLiked,
       count: state.count + (nextLiked ? 1 : -1),
-      base: baseKey,
+      base,
     });
     start(async () => {
       const res = await toggleLike(target, targetId, revalidate);
       if (!res.ok) {
-        setOverride(null);
+        clearLikeOverride(key);
         toast.error(res.error);
         return;
       }
-      // Reconcile with the server's answer (double-taps, races).
+      // Reconcile with the server's authoritative answer.
       const liked = res.liked ?? nextLiked;
-      setOverride({
+      setLikeOverride(key, {
         liked,
-        count:
-          initialCount + (liked === initialLiked ? 0 : liked ? 1 : -1),
-        base: baseKey,
+        count: initialCount + (liked === initialLiked ? 0 : liked ? 1 : -1),
+        base,
       });
     });
   }
@@ -93,7 +90,7 @@ export function LikeButton({
           state.liked && "heart-pop fill-red-500 text-red-500",
         )}
       />
-      {state.count > 0 && (
+      {showCount && state.count > 0 && (
         <span className="tabular-nums">{state.count}</span>
       )}
     </button>

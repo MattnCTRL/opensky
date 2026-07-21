@@ -4,6 +4,7 @@ import { MapPin, MessageCircle, Pin } from "lucide-react";
 import { OwnerAvatar } from "@/components/owner-avatar";
 import { MediaCarousel } from "@/components/media/media-carousel";
 import { LikeButton } from "@/components/social/like-button";
+import { LikedBy } from "@/components/social/liked-by";
 import { Linkified } from "@/components/linkified";
 import { toMediaItems } from "@/lib/media-types";
 import { siteConfig } from "@/lib/site-config";
@@ -65,6 +66,7 @@ export function PostCard({
             initialLiked={engagement.viewerLiked}
             initialCount={engagement.likes}
             canInteract={canInteract}
+            showCount={false}
           />
           <Link
             href={`/p/${post.id}#comments`}
@@ -77,6 +79,11 @@ export function PostCard({
             )}
           </Link>
         </div>
+        <LikedBy
+          postId={post.id}
+          initialLiked={engagement.viewerLiked}
+          initialCount={engagement.likes}
+        />
         {post.caption && (
           <p className="text-sm whitespace-pre-wrap">
             <span className="font-semibold">{siteConfig.handle}</span>{" "}

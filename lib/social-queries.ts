@@ -1,5 +1,5 @@
 import { db } from "@/db";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { comments, reactions, users } from "@/db/schema";
 
 export type CommentNode = {
@@ -26,6 +26,36 @@ export type PostEngagement = {
   likes: number;
   viewerLiked: boolean;
 };
+
+export type Liker = {
+  id: string;
+  name: string | null;
+  image: string | null;
+  avatarUrl: string | null;
+  link: string | null;
+  likedAt: Date;
+};
+
+/** The people who liked a post, most recent first. */
+export async function getPostLikers(
+  postId: string,
+  limit = 200,
+): Promise<Liker[]> {
+  return db
+    .select({
+      id: users.id,
+      name: users.name,
+      image: users.image,
+      avatarUrl: users.avatarUrl,
+      link: users.link,
+      likedAt: reactions.createdAt,
+    })
+    .from(reactions)
+    .innerJoin(users, eq(reactions.userId, users.id))
+    .where(and(eq(reactions.target, "post"), eq(reactions.targetId, postId)))
+    .orderBy(desc(reactions.createdAt))
+    .limit(limit);
+}
 
 async function likeAggregate(
   target: "post" | "comment",
