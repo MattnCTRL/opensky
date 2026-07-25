@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/db";
 import { locations, type NewLocation } from "@/db/schema";
+import { isSharingEnabled } from "@/lib/journey-queries";
 
 /**
  * Location ingest. A phone GPS app (OwnTracks or Overland) POSTs fixes here on
@@ -81,6 +82,12 @@ function kmhToMps(kmh: number): number {
 export async function POST(req: NextRequest) {
   if (!authorized(req)) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  // Honor the owner's pause switch: while sharing is off, record nothing.
+  // We still return 200 so the phone GPS app doesn't error or retry-storm.
+  if (!(await isSharingEnabled())) {
+    return Response.json({ result: "ok", stored: 0, paused: true });
   }
 
   let body: unknown;
