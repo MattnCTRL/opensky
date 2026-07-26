@@ -198,40 +198,39 @@ export function JourneyMap({ initial }: { initial: JourneySnapshot }) {
         </div>
       )}
 
-      {/* Status chip */}
-      <div
-        className="pointer-events-none absolute inset-x-0 flex justify-center px-4"
-        style={{ bottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
-      >
-        <div className="bg-background/85 text-foreground pointer-events-auto rounded-full border px-4 py-2 text-sm shadow-lg backdrop-blur-md">
-          {!sharing ? (
-            <span className="text-muted-foreground">
-              Location sharing is paused.
-            </span>
-          ) : current ? (
-            <span className="flex items-center gap-2">
-              <span className="relative flex size-2">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
-              </span>
-              The van &middot; updated{" "}
-              {formatDistanceToNow(new Date(current.recordedAt), {
-                addSuffix: true,
-              })}
-              {current.battery != null && (
-                <span className="text-muted-foreground">
-                  {" "}
-                  &middot; {current.battery}% battery
+      {/* Status chip — hidden entirely while sharing is paused, so the map
+          shows nothing rather than announcing a paused state. */}
+      {sharing && (
+        <div
+          className="pointer-events-none absolute inset-x-0 flex justify-center px-4"
+          style={{ bottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
+        >
+          <div className="bg-background/85 text-foreground pointer-events-auto rounded-full border px-4 py-2 text-sm shadow-lg backdrop-blur-md">
+            {current ? (
+              <span className="flex items-center gap-2">
+                <span className="relative flex size-2">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
                 </span>
-              )}
-            </span>
-          ) : (
-            <span className="text-muted-foreground">
-              No location recorded yet. Check back soon.
-            </span>
-          )}
+                The van &middot; updated{" "}
+                {formatDistanceToNow(new Date(current.recordedAt), {
+                  addSuffix: true,
+                })}
+                {current.battery != null && (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    &middot; {current.battery}% battery
+                  </span>
+                )}
+              </span>
+            ) : (
+              <span className="text-muted-foreground">
+                No location recorded yet. Check back soon.
+              </span>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
