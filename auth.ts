@@ -26,7 +26,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   // table simply goes unused.
   session: { strategy: "jwt" },
   providers: [
-    Google,
+    Google({
+      // Always show Google's account chooser. Without this, Google silently
+      // reuses the last-granted account, which locks anyone with multiple
+      // Google accounts out of all but one of them.
+      authorization: { params: { prompt: "select_account" } },
+    }),
     Credentials({
       credentials: { email: {}, password: {} },
       async authorize(raw) {
