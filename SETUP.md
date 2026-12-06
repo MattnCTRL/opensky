@@ -1,8 +1,7 @@
 # Setup guide
 
-Everything you need to get **Social** running locally and deployed. Phase 1
-(foundation + auth + database) is complete; follow these steps once and you're
-set for every phase after.
+Everything you need to get OpenSky running locally and deployed. Follow these
+steps once.
 
 ---
 
@@ -30,7 +29,7 @@ Copy the value into `.env.local` as `AUTH_SECRET=...`
 ## 3. Set up Google sign-in (5 steps)
 
 1. Open **[console.cloud.google.com](https://console.cloud.google.com)** →
-   create a project (e.g. "Social").
+   create a project (e.g. "OpenSky").
 2. **APIs & Services → OAuth consent screen** → choose **External** → fill in
    app name + your email → **Save**. (You can leave it in "Testing" mode; add
    your friends' emails under *Test users*, or click *Publish* to open it up.)
@@ -85,9 +84,9 @@ account to confirm everything is wired.
 5. Add the production redirect URI to your Google OAuth client (step 3.4).
 6. `vercel --prod`.
 
-> The repo is already on GitHub at **MattnCTRL/social** — the easiest path
-> is "Import Project" from that repo on vercel.com, which wires up CI/CD
-> (every push to `main` deploys; PRs get preview URLs).
+> The easiest path is "Import Project" on vercel.com from your copy of this
+> repository, which wires up CI/CD (every push to `main` deploys; PRs get
+> preview URLs).
 
 ### Scheduled posts
 
