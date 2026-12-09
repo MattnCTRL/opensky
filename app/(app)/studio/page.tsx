@@ -2,9 +2,6 @@ import type { Metadata } from "next";
 import { requireOwner } from "@/lib/auth";
 import { getOwnerPosts } from "@/lib/queries";
 import { getRecentComments, getBannedUsers } from "@/lib/social-queries";
-import { getProfileConfig } from "@/lib/profile-queries";
-import { JourneyControls } from "@/components/studio/journey-controls";
-import { PostComposer } from "@/components/studio/post-composer";
 import {
   PostManager,
   type ManagerPost,
@@ -27,17 +24,12 @@ export default async function StudioPage({
 }) {
   await requireOwner();
   const { tab } = await searchParams;
-  const [posts, recent, banned, profileConfig] = await Promise.all([
+  const [posts, recent, banned] = await Promise.all([
     getOwnerPosts(),
     getRecentComments(),
     getBannedUsers(),
-    getProfileConfig(),
   ]);
-  const defaultTab = ["create", "manage", "moderate", "journey"].includes(
-    tab ?? "",
-  )
-    ? tab!
-    : "create";
+  const defaultTab = tab === "moderate" ? "moderate" : "manage";
 
   const managed: ManagerPost[] = posts.map((p) => ({
     id: p.id,
@@ -81,23 +73,14 @@ export default async function StudioPage({
       <StudioTabs defaultTab={defaultTab}>
         <div className="px-4 pt-2">
           <TabsList className="w-full">
-            <TabsTrigger value="create" className="flex-1">
-              Create
-            </TabsTrigger>
             <TabsTrigger value="manage" className="flex-1">
               Manage
             </TabsTrigger>
             <TabsTrigger value="moderate" className="flex-1">
               Moderate
             </TabsTrigger>
-            <TabsTrigger value="journey" className="flex-1">
-              Journey
-            </TabsTrigger>
           </TabsList>
         </div>
-        <TabsContent value="create">
-          <PostComposer />
-        </TabsContent>
         <TabsContent value="manage">
           <PostManager posts={managed} />
         </TabsContent>
@@ -106,9 +89,6 @@ export default async function StudioPage({
             comments={modComments}
             bannedUsers={bannedUsers}
           />
-        </TabsContent>
-        <TabsContent value="journey">
-          <JourneyControls initialSharing={profileConfig.tracking.sharing} />
         </TabsContent>
       </StudioTabs>
     </div>

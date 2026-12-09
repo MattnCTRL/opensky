@@ -30,11 +30,15 @@ export function AuthForm({
     const email = String(fd.get("email") ?? "");
     const password = String(fd.get("password") ?? "");
     const name = String(fd.get("name") ?? "");
+    const website = String(fd.get("website") ?? "");
 
     startTransition(async () => {
       const res =
         mode === "signup"
-          ? await signUpWithPassword({ name, email, password }, callbackUrl)
+          ? await signUpWithPassword(
+              { name, email, password, website },
+              callbackUrl,
+            )
           : await signInWithPassword({ email, password }, callbackUrl);
       // On success the action redirects; we only get here on failure.
       if (res && !res.ok) {
@@ -46,6 +50,19 @@ export function AuthForm({
   return (
     <div className="text-left">
       <form onSubmit={onSubmit} className="space-y-3">
+        {mode === "signup" && (
+          // Off-screen and out of the tab order: people never reach it.
+          <div aria-hidden className="absolute -left-[9999px] size-px overflow-hidden">
+            <label htmlFor="website">Website</label>
+            <input
+              id="website"
+              name="website"
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+            />
+          </div>
+        )}
         {mode === "signup" && (
           <div className="space-y-1.5">
             <Label htmlFor="name">Name</Label>

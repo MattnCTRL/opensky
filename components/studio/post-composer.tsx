@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   Camera,
@@ -13,6 +12,7 @@ import {
   MapPin,
   RotateCcw,
   Sparkles,
+  ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -50,14 +50,29 @@ function localDatetimeNow() {
   return d.toISOString().slice(0, 16);
 }
 
-export function PostComposer() {
-  const router = useRouter();
+export type PostComposerHandle = {
+  /** Add picked or dropped files to the post being composed. */
+  addFiles: (files: File[]) => void;
+};
+
+export function PostComposer({
+  ref,
+  onItemCount,
+  onSubmitted,
+}: {
+  ref?: React.Ref<PostComposerHandle>;
+  /** Reports how many items the composition holds, on every change. */
+  onItemCount?: (count: number) => void;
+  /** Called once the post has been handed to the background uploader. */
+  onSubmitted?: () => void;
+}) {
   const [items, setItems] = React.useState<Item[]>([]);
   const [caption, setCaption] = React.useState("");
   const [location, setLocation] = React.useState("");
   const [locationAuto, setLocationAuto] = React.useState(false);
   const [mode, setMode] = React.useState<Mode>("publish");
   const [scheduleAt, setScheduleAt] = React.useState("");
+  const [showOptions, setShowOptions] = React.useState(false);
 
   const cameraRef = React.useRef<HTMLInputElement>(null);
   const libraryRef = React.useRef<HTMLInputElement>(null);
@@ -73,7 +88,8 @@ export function PostComposer() {
 
   React.useEffect(() => {
     itemsRef.current = items;
-  }, [items]);
+    onItemCount?.(items.length);
+  }, [items, onItemCount]);
 
   // Anything never handed to the upload manager must be revoked on unmount,
   // or abandoned compositions pin their files for the whole session.
@@ -153,7 +169,7 @@ export function PostComposer() {
     }
   }
 
-  async function addFiles(list: FileList | null) {
+  async function addFiles(list: FileList | File[] | null) {
     if (!list?.length) return;
     const files = Array.from(list);
 
@@ -186,6 +202,10 @@ export function PostComposer() {
       await prepare(id, file);
     }
   }
+
+  React.useImperativeHandle(ref, () => ({
+    addFiles: (files) => void addFiles(files),
+  }));
 
   function retryItem(id: string) {
     const target = items.find((it) => it.id === id);
@@ -275,11 +295,11 @@ export function PostComposer() {
     setLocation("");
     setLocationAuto(false);
     setScheduleAt("");
+    setMode("publish");
+    setShowOptions(false);
     locationTouched.current = false;
 
-    if (mode === "publish") {
-      router.push("/feed");
-    }
+    onSubmitted?.();
   }
 
   function isFileDrag(e: React.DragEvent) {
@@ -315,7 +335,7 @@ export function PostComposer() {
 
   return (
     <div
-      className="space-y-5 px-4 py-4"
+      className="space-y-4 px-4 pb-4"
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -408,7 +428,12 @@ export function PostComposer() {
                 >
                   <X className="size-4" />
                 </button>
-                <div className="absolute inset-x-1 bottom-1 flex justify-between">
+                <div
+                  className={cn(
+                    "absolute inset-x-1 bottom-1 flex justify-between",
+                    items.length < 2 && "hidden",
+                  )}
+                >
                   <button
                     type="button"
                     onClick={() => move(it.id, -1)}
@@ -443,20 +468,18 @@ export function PostComposer() {
           </div>
 
           <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="caption">Caption</Label>
-              <Textarea
-                id="caption"
-                value={caption}
-                onChange={(e) => setCaption(e.target.value)}
-                placeholder="Write something…"
-                rows={3}
-                maxLength={5000}
-              />
-            </div>
+            <Textarea
+              id="caption"
+              aria-label="Caption"
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              placeholder="Write a caption…"
+              rows={3}
+              maxLength={5000}
+              className="text-base"
+            />
 
             <div className="space-y-1.5">
-              <Label htmlFor="location">Location</Label>
               <div className="relative">
                 <MapPin className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
                 <Input
@@ -467,7 +490,8 @@ export function PostComposer() {
                     setLocationAuto(false);
                     setLocation(e.target.value);
                   }}
-                  placeholder="Where was this?"
+                  aria-label="Location"
+                  placeholder="Add a location"
                   className="pl-9"
                   maxLength={200}
                 />
@@ -480,47 +504,62 @@ export function PostComposer() {
               )}
             </div>
 
-            <div className="flex gap-2">
-              {(["publish", "draft", "schedule"] as Mode[]).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setMode(m)}
-                  className={cn(
-                    "flex-1 rounded-lg border py-2 text-sm capitalize transition-colors",
-                    mode === m
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {m === "publish" ? "Post now" : m}
-                </button>
-              ))}
-            </div>
-
-            {mode === "schedule" && (
-              <div className="space-y-1.5">
-                <Label htmlFor="schedule-at">Goes live</Label>
-                <Input
-                  id="schedule-at"
-                  type="datetime-local"
-                  value={scheduleAt}
-                  min={localDatetimeNow()}
-                  onChange={(e) => setScheduleAt(e.target.value)}
-                />
-              </div>
-            )}
-
             <Button className="h-12 w-full" disabled={!ready} onClick={onSubmit}>
-              {mode === "publish"
-                ? "Share"
-                : mode === "draft"
-                  ? "Save draft"
-                  : "Schedule"}
+              {items.some((it) => it.status === "preparing")
+                ? "Getting your media ready…"
+                : mode === "publish"
+                  ? "Share"
+                  : mode === "draft"
+                    ? "Save draft"
+                    : "Schedule"}
             </Button>
-            <p className="text-muted-foreground text-center text-xs">
-              Uploads continue in the background — you can keep browsing.
-            </p>
+
+            <button
+              type="button"
+              onClick={() => setShowOptions((v) => !v)}
+              aria-expanded={showOptions}
+              className="text-muted-foreground hover:text-foreground mx-auto flex items-center gap-1 text-xs"
+            >
+              Save as draft or schedule
+              <ChevronDown
+                className={cn("size-3 transition-transform", showOptions && "rotate-180")}
+              />
+            </button>
+
+            {showOptions && (
+              <>
+              <div className="flex gap-2">
+                {(["publish", "draft", "schedule"] as Mode[]).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setMode(m)}
+                    className={cn(
+                      "flex-1 rounded-lg border py-2 text-sm capitalize transition-colors",
+                      mode === m
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {m === "publish" ? "Post now" : m}
+                  </button>
+                ))}
+              </div>
+
+              {mode === "schedule" && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="schedule-at">Goes live</Label>
+                  <Input
+                    id="schedule-at"
+                    type="datetime-local"
+                    value={scheduleAt}
+                    min={localDatetimeNow()}
+                    onChange={(e) => setScheduleAt(e.target.value)}
+                  />
+                </div>
+              )}
+              </>
+            )}
           </div>
         </>
       )}

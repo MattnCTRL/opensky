@@ -6,14 +6,17 @@ import { getProfileGrid, getPublishedCount } from "@/lib/queries";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { siteConfig } from "@/lib/site-config";
 import { Logo } from "@/components/brand/logo";
+import { getCurrentUser } from "@/lib/auth";
+import { ProfileActions } from "@/components/profile/profile-actions";
 
 export const metadata: Metadata = { title: "Profile" };
 export const dynamic = "force-dynamic";
 
 export default async function ProfilePage() {
-  const [grid, count] = await Promise.all([
+  const [grid, count, user] = await Promise.all([
     getProfileGrid(),
     getPublishedCount(),
+    getCurrentUser(),
   ]);
   return (
     <div>
@@ -58,6 +61,7 @@ export default async function ProfilePage() {
             </a>
           )}
         </div>
+        {user && <ProfileActions isOwner={user.role === "owner"} />}
       </section>
 
       {grid.length === 0 ? (

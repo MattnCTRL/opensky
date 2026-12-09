@@ -73,8 +73,8 @@ export default async function SignInPage({
         )}
         <p className="text-muted-foreground mt-2 text-sm text-pretty">
           {isSignup
-            ? "Join to follow the feed, see the profile, and track where the van is on the journey."
-            : "Sign in to follow along and see where the van is."}
+            ? "Join to follow the feed, leave a comment, and come along for the trip."
+            : "Sign in to follow along."}
         </p>
 
         <form

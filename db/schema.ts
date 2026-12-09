@@ -12,7 +12,6 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
-import type { ProfileConfig } from "@/lib/profile-config";
 
 /* ------------------------------------------------------------------ */
 /* Enums                                                               */
@@ -238,7 +237,7 @@ export const reactions = pgTable(
 /** Single-row table holding the owner's Home page configuration. */
 export const profile = pgTable("profile", {
   id: text().primaryKey().default("singleton"),
-  config: jsonb().$type<ProfileConfig>().notNull(),
+  config: jsonb().$type<Record<string, unknown>>().notNull(),
   updatedAt: timestamp({ mode: "date" })
     .notNull()
     .defaultNow()
@@ -261,10 +260,10 @@ export const guestbook = pgTable(
 );
 
 /* ------------------------------------------------------------------ */
-/* Journey tracking (live van location)                                */
+/* Location history                                                    */
 /* ------------------------------------------------------------------ */
 
-/** Append-only GPS log pushed by a phone app (OwnTracks / Overland). */
+/** GPS fixes recorded on the road. Retained as data; nothing reads or writes it. */
 export const locations = pgTable(
   "locations",
   {
@@ -289,6 +288,50 @@ export const locations = pgTable(
     uniqueIndex("locations_dedupe_idx").on(t.recordedAt, t.lat, t.lng, t.source),
   ],
 );
+
+/* ------------------------------------------------------------------ */
+/* Abuse control                                                       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Fixed-window request counters. `key` names the action and the caller
+ * (for example `signup:ip:203.0.113.7`); one row per key per window.
+ */
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text().notNull(),
+    windowStart: timestamp({ mode: "date" }).notNull(),
+    count: integer().notNull().default(1),
+  },
+  (t) => [
+    primaryKey({ columns: [t.key, t.windowStart] }),
+    index("rate_limits_window_idx").on(t.windowStart),
+  ],
+);
+
+// Every table enables row-level security and defines no policies. The app
+// connects as the database owner, which bypasses RLS; the hosted REST API
+// roles do not, so they can read and write nothing here. Set here rather
+// than chained on each definition so the Auth.js adapter keeps the full
+// table types.
+for (const table of [
+  users,
+  accounts,
+  sessions,
+  verificationTokens,
+  passwordResetTokens,
+  posts,
+  media,
+  comments,
+  reactions,
+  profile,
+  guestbook,
+  locations,
+  rateLimits,
+]) {
+  table.enableRLS();
+}
 
 /* ------------------------------------------------------------------ */
 /* Relations                                                           */

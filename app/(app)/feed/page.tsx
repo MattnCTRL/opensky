@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Camera } from "lucide-react";
 import { getFeedPage, feedCursorFor } from "@/lib/queries";
 import { getPostEngagement } from "@/lib/social-queries";
 import { getCurrentUser } from "@/lib/auth";
 import { PostCard } from "@/components/feed/post-card";
 import { FeedInfinite } from "@/components/feed/feed-infinite";
-import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = { title: "Feed" };
@@ -38,14 +36,9 @@ export default async function FeedPage({
         <h2 className="mt-4 text-lg font-semibold">Nothing here yet</h2>
         <p className="text-muted-foreground mt-1 text-sm text-pretty">
           {user?.role === "owner"
-            ? "Share your first post. It'll show up right here."
+            ? "Tap + to share your first post. It'll show up right here."
             : `${siteConfig.name} hasn't posted yet. Check back soon.`}
         </p>
-        {user?.role === "owner" && (
-          <Button render={<Link href="/studio" />} className="mt-6">
-            Create a post
-          </Button>
-        )}
       </div>
     );
   }

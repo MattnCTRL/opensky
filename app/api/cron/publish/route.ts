@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { and, eq, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { posts } from "@/db/schema";
+import { pruneRateLimits } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,8 @@ export async function GET(request: Request) {
     revalidatePath("/feed");
     revalidatePath("/");
   }
+
+  await pruneRateLimits();
 
   return NextResponse.json({ published: published.length });
 }

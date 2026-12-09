@@ -14,6 +14,8 @@ import {
   hashResetToken,
   RESET_TOKEN_TTL_MS,
 } from "@/lib/reset-token";
+import { checkBotId } from "botid/server";
+import { clientIp, withinLimits, DAY, HOUR } from "@/lib/rate-limit";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -46,6 +48,15 @@ export async function requestPasswordReset(input: {
   if (!parsed.success) return { ok: true };
 
   const email = parsed.data.email.toLowerCase();
+
+  // Refused requests get the same generic response as accepted ones.
+  const { isBot } = await checkBotId();
+  if (isBot) return { ok: true };
+  const allowed = await withinLimits([
+    [`reset:ip:${await clientIp()}`, 3, HOUR],
+    ["reset:all", 20, DAY],
+  ]);
+  if (!allowed) return { ok: true };
 
   // Owner authenticates via Google only — never issue a password reset for it.
   if (!isOwnerEmail(email)) {
@@ -106,6 +117,13 @@ export async function resetPassword(input: {
     return {
       ok: false,
       error: parsed.error.issues[0]?.message ?? "Invalid input.",
+    };
+  }
+
+  if (!(await withinLimits([[`reset-use:ip:${await clientIp()}`, 10, HOUR]]))) {
+    return {
+      ok: false,
+      error: "Too many attempts. Wait a few minutes and try again.",
     };
   }
 

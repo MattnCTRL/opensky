@@ -18,8 +18,7 @@ import {
 
 /**
  * Floating card(s) showing posts uploading in the background. Mounted once in
- * the ROOT layout so it survives every route — including /journey, which
- * renders outside the AppShell.
+ * the ROOT layout so it survives every route.
  */
 export function UploadTray() {
   const jobs = React.useSyncExternalStore(

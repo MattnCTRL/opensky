@@ -119,49 +119,6 @@
   }
 }
 
-/* ---------- Journey map (live van marker) ---------- */
-.journey-van {
-  position: relative;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-}
-
-.journey-van-dot {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  font-size: 17px;
-  line-height: 1;
-  border-radius: 9999px;
-  background: #ef8b6e; /* BRAND.ember */
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-  border: 2px solid #fafafa; /* BRAND.paper */
-}
-
-.journey-van-pulse {
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background: #ef8b6e;
-  opacity: 0.45;
-  animation: journey-van-pulse 2.4s ease-out infinite;
-}
-
-@keyframes journey-van-pulse {
-  0% { transform: scale(0.7); opacity: 0.5; }
-  70% { transform: scale(1.9); opacity: 0; }
-  100% { transform: scale(1.9); opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .journey-van-pulse { animation: none; }
-}
-
 /* ---------- Landing page (cinematic sky) ---------- */
 .landing {
   font-family: var(--font-sans);
