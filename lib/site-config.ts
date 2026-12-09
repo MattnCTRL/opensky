@@ -25,3 +25,6 @@ export const siteConfig = {
 } as const;
 
 export type SiteConfig = typeof siteConfig;
+
+/** URL scheme the iPhone app registers; sign-in hands back to it. */
+export const APP_CALLBACK_SCHEME = "opensky";

@@ -1,0 +1,63 @@
+# OpenSky on iPhone: a native shell around openskyjourney.com. xcodegen
+# generates OpenSky.xcodeproj from this file (the project is not committed).
+# Build and install with ios/scripts/install.sh.
+name: OpenSky
+options:
+  bundleIdPrefix: com.whiteman
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    DEVELOPMENT_TEAM: H8DRV6UU4M
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+
+targets:
+  OpenSky:
+    type: application
+    platform: iOS
+    sources:
+      - path: OpenSky
+    info:
+      path: OpenSky/Info.plist
+      properties:
+        CFBundleDisplayName: OpenSky
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        # Sign-in returns to the app through this scheme. It must match
+        # APP_CALLBACK_SCHEME in lib/site-config.ts.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.whiteman.opensky.auth
+            CFBundleURLSchemes: [opensky]
+        # iOS terminates the app if the page's photo picker offers the camera
+        # and these are missing.
+        NSCameraUsageDescription: Take a photo or video to post.
+        NSMicrophoneUsageDescription: Record sound with the videos you post.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.whiteman.opensky
+        PRODUCT_NAME: OpenSky
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+        GENERATE_INFOPLIST_FILE: NO
+
+schemes:
+  OpenSky:
+    build:
+      targets:
+        OpenSky: all
+    run:
+      config: Debug
+    archive:
+      config: Release
